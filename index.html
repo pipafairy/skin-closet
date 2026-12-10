@@ -83,6 +83,45 @@ h3{font-size:12px;margin:12px 0 8px;font-weight:600}
 footer{font-size:10px;color:#87818e;padding:30px 0 20px}
 @media(max-width:720px){.topbar .shell{gap:8px;flex-wrap:wrap;padding-top:10px;padding-bottom:8px}.brand{flex:1}.topbar nav{order:3;flex-basis:100%;overflow-x:auto}.toolbar{padding-top:12px}.searchbox{max-width:none;flex-basis:100%}.toolbar select{flex:1;max-width:none;min-width:0}.summary{flex-wrap:wrap}#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card .info{font-size:11px}.detail-grid{grid-template-columns:1fr}.chroma-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}dialog{padding:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Compact view controls */
+.view-tools{display:flex;align-items:center;gap:9px;margin-left:auto}
+.segmented{display:flex;padding:2px;gap:2px;border:1px solid var(--line);border-radius:8px}
+.segmented button{display:grid;place-items:center;width:30px;height:28px;min-height:0;padding:5px;border:0;background:transparent;color:var(--muted)}
+.segmented button.active{background:var(--active);color:var(--accent)}
+.segmented svg,.size-control svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.size-control{display:flex;align-items:center;gap:7px;color:var(--muted)}
+.size-control input{width:82px;min-height:0;padding:0;margin:0;accent-color:var(--accent);background:transparent;border:0}
+#gallery{--card-size:200px;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--card-size)),1fr))}
+#gallery[data-view="loading"]{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--card-size)*.75)),1fr))}
+#gallery[data-view="loading"]:not(.chroma-gallery) .media{aspect-ratio:2/3}
+#gallery[data-view="loading"]:not(.chroma-gallery) .media img{object-fit:cover}
+#gallery[data-view="game"]:not(.chroma-gallery) .media{aspect-ratio:5/4;background:radial-gradient(ellipse at 50% 64%,#302a36,#1a181f 72%)}
+#gallery[data-view="game"] .media img,#gallery .media.is-model img{object-fit:contain!important;padding:6px}
+#gallery .media.is-model{background:radial-gradient(ellipse at 50% 64%,#302a36,#1a181f 72%)}
+#gallery .media.game-fallback img{object-fit:cover!important;padding:0;opacity:.5}
+.chroma-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(96px,calc(var(--card-size)*.62))),1fr))}
+.card{position:relative;overflow:visible}
+.card-open{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;min-height:0}
+.card-open:hover{background:transparent}
+.card-open:focus-visible{outline-offset:4px}
+.card .info{min-height:24px}
+.quick-fav{position:absolute;top:7px;right:7px;z-index:2;border:1px solid #ffffff32;border-radius:50%;width:28px;height:28px;min-height:0;padding:0;display:grid;place-items:center;background:#121015df;color:#f9e8f2;font-size:17px;line-height:1;opacity:0;transition:opacity .15s}
+.quick-fav:hover,.quick-fav[aria-pressed="true"]{background:#342735;color:var(--accent)}
+.card:hover .quick-fav,.card:focus-within .quick-fav,.quick-fav[aria-pressed="true"]{opacity:1}
+.swatch-row{display:flex;gap:4px;align-items:center;padding:2px 2px 0;min-height:20px;flex-wrap:wrap}
+.swatch-row[hidden]{display:none}
+.swatch{width:15px;height:15px;min-height:0;padding:0;border-radius:50%;border:1px solid #ffffff55;background:#504652;display:grid;place-items:center;font-size:9px;color:#e9deea;line-height:1}
+.swatch:hover,.swatch[aria-pressed="true"]{outline:1px solid var(--accent);outline-offset:2px}
+.swatch.reset{background:transparent;border:1px solid var(--muted);font-size:10px}
+.preview-label{position:absolute;bottom:6px;left:6px;padding:3px 6px;border-radius:5px;background:#111016e8;color:#eeeaf1;font-size:10px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-label[hidden]{display:none}
+#detail-nav{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;margin-right:auto}
+#detail-nav[hidden]{display:none}
+#detail-nav button:disabled{opacity:.35;cursor:default}
+#more{font-size:11px;color:var(--muted)}
+@media(hover:none){.quick-fav{opacity:1}}
+@media(max-width:720px){.view-tools{width:100%;justify-content:space-between;margin:0}#gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--card-size)*.8)),1fr))}#gallery[data-view="loading"]{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--card-size)*.66)),1fr))}.size-control input{width:105px}}
 </style>
 </head>
 
@@ -104,6 +143,14 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
     <select id="rarity" aria-label="Raridade"><option value="">Raridade</option></select>
     <select id="sort" aria-label="Ordenação"><option value="name">Nome A–Z</option><option value="champion">Campeão A–Z</option><option value="release">Lançadas por último</option><option value="oldest">Lançadas primeiro</option></select>
     <button id="clear-filters" hidden>Limpar</button>
+    <div class="view-tools">
+      <div class="segmented" id="view-switch" aria-label="Tipo de visualização">
+        <button data-view="splash" title="Splash art" aria-label="Splash art"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m4 16 5-5 4 4 3-3 4 4"/></svg></button>
+        <button data-view="loading" title="Tela de carregamento" aria-label="Tela de carregamento"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 17h4"/></svg></button>
+        <button data-view="game" title="Visualização em jogo" aria-label="Visualização em jogo"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v8l9 5 9-5V8M12 13v8"/></svg></button>
+      </div>
+      <label class="size-control" title="Tamanho dos cards"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><input type="range" id="card-size" min="140" max="340" step="20" value="200" aria-label="Tamanho dos cards"></label>
+    </div>
   </div>
   <div class="summary">
     <p id="status" role="status" aria-live="polite">Carregando sua coleção…</p>
@@ -114,7 +161,7 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
 </main>
 
 <dialog id="modal">
-  <div class="dialog-top"><button aria-label="Fechar" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dialog-top"><div id="detail-nav" hidden><button id="prev-item" title="Anterior (←)" aria-label="Skin anterior">‹</button><span id="detail-position"></span><button id="next-item" title="Próxima (→)" aria-label="Próxima skin">›</button></div><button aria-label="Fechar" onclick="this.closest('dialog').close()">×</button></div>
   <div id="detail"></div>
 </dialog>
 
@@ -161,6 +208,43 @@ let chromasByParent = new Map();
 let limit = PAGE_SIZE;
 let ready = false;
 let datesState = 'idle';
+let viewMode='splash';
+let cardSize=200;
+let navigationItems=[];
+let activeDetailId=null;
+let activeNavigationIndex=-1;
+let activeOriginId=null;
+let lastRenderedIds=[];
+let lastRenderKey='';
+let scrollObserver=null;
+const prefsKey='closet-view-prefs-v1';
+function readPrefs(){
+  try{const p=JSON.parse(localStorage.getItem(prefsKey)||'{}');return p&&typeof p==='object'?p:{};}catch{return {};}
+}
+function savePrefs(){
+  try{localStorage.setItem(prefsKey,JSON.stringify({tab,kind,viewMode,cardSize,search:$('search').value,champion:$('champion').value,rarity:$('rarity').value,sort:$('sort').value}));}catch{}
+}
+function restorePrefs(){
+  const p=readPrefs();
+  if(['skin','chroma','favorite'].includes(p.tab))tab=p.tab;
+  if(['skin','chroma'].includes(p.kind))kind=p.kind;
+  if(['splash','loading','game'].includes(p.viewMode))viewMode=p.viewMode;
+  if(Number.isFinite(p.cardSize))cardSize=Math.max(140,Math.min(340,p.cardSize));
+  $('card-size').value=String(cardSize);
+  if(typeof p.search==='string')$('search').value=p.search;
+  for(const id of ['champion','rarity','sort'])if([...$(id).options].some(o=>o.value===p[id]))$(id).value=p[id];
+  if(['release','oldest'].includes($('sort').value))ensureReleaseDates();
+}
+function syncView(){
+  const gallery=$('gallery');
+  gallery.dataset.view=viewMode;
+  gallery.style.setProperty('--card-size',cardSize+'px');
+  document.querySelectorAll('[data-view]').forEach(b=>{
+    if(b.tagName!=='BUTTON')return;
+    b.classList.toggle('active',b.dataset.view===viewMode);
+    b.setAttribute('aria-pressed',String(b.dataset.view===viewMode));
+  });
+}
 let datesPromise;
 const releaseDates = new Map();
 const releaseCacheKey = 'closet-release-dates-v1';
@@ -221,6 +305,7 @@ async function load() {
         image: asset(skin.splashPath || skin.uncenteredSplashPath),
         loading: asset(skin.loadScreenPath),
         model: asset(skin.chromaPath),
+        colors: [],
         video: skin.previewVideoUrl || "",
         type: 'skin'
       };
@@ -235,7 +320,8 @@ async function load() {
           parent: base.id,
           name: chroma.name || base.name + ' — Croma',
           image: base.image,
-          model: asset(chroma.chromaPath || chroma.tilePath) || root + "default/v1/champion-chroma-images/" + chroma.id + ".png",
+          model: asset(chroma.chromaPath) || root + "default/v1/champion-chroma-images/" + Math.floor(Number(chroma.id)/1000) + "/" + chroma.id + ".png",
+          colors: Array.isArray(chroma.colors) ? chroma.colors : [],
           type: 'chroma'
         });
       }
@@ -251,6 +337,7 @@ async function load() {
     ready = true;
     tab = 'skin';
     refreshFilters();
+    restorePrefs();
     render();
   } catch (error) {
     $('status').textContent = 'Não foi possível carregar o catálogo. Recarregue a página.';
@@ -348,8 +435,13 @@ function modelParams(item, gameCamera = false) {
   return params.toString();
 }
 
-function showDetail(item) {
+function showDetail(item, autoModel = false, originId = item.id) {
   if (!owned.has(item.id)) return;
+  activeDetailId=item.id;
+  activeOriginId=originId;
+  const index=navigationItems.findIndex(x=>x.id===originId);
+  if(index>=0)activeNavigationIndex=index;
+  updateDetailNav();
   const detail = $('detail');
   const actions = element('div','','actions');
   const fav = element('button',favorites.has(item.id)?'♥ Favorita':'♡ Favoritar');
@@ -390,16 +482,39 @@ function showDetail(item) {
     for (const v of variants) {
       const button = element('button',v.name);
       button.prepend(imageNode(v.model,v.name,'chroma'));
-      button.onclick=()=>showDetail(v);
+      button.onclick=()=>showDetail(v,autoModel,activeOriginId);
       if(v.id===item.id)button.classList.add('active');
       strip.append(button);
     }
     detail.append(element('h3','Meus cromas'),strip);
   }
   if (!$('modal').open) $('modal').showModal();
+  $('modal').scrollTop=0;
+  if(autoModel)mount(true);
 }
 
-$('modal').addEventListener('close',()=> $('detail').replaceChildren());
+function updateDetailNav(){
+  $('detail-nav').hidden=activeNavigationIndex<0||navigationItems.length<2;
+  $('detail-position').textContent=activeNavigationIndex>=0?(activeNavigationIndex+1)+' / '+navigationItems.length:'';
+  $('prev-item').disabled=activeNavigationIndex<=0;
+  $('next-item').disabled=activeNavigationIndex<0||activeNavigationIndex>=navigationItems.length-1;
+}
+function stepDetail(delta){
+  const next=navigationItems[activeNavigationIndex+delta];
+  if(next)showDetail(next,viewMode==='game');
+}
+$('prev-item').onclick=()=>stepDetail(-1);
+$('next-item').onclick=()=>stepDetail(1);
+document.addEventListener('keydown',e=>{
+  if(!$('modal').open||!activeDetailId||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepDetail(e.key==='ArrowLeft'?-1:1);}
+});
+$('modal').addEventListener('close',()=>{
+  $('detail').replaceChildren();activeDetailId=null;activeOriginId=null;activeNavigationIndex=-1;
+  $('detail-nav').hidden=true;
+  observeMore();
+});
 
 function chromaLabel(item) {
   const parent = catalogById.get(item.parent);
@@ -409,17 +524,85 @@ function chromaLabel(item) {
   return tail || name;
 }
 
+function displayImage(item){
+  if(item.type==='chroma')return {url:item.model,model:true,label:''};
+  if(viewMode==='loading')return {url:item.loading,model:false,label:''};
+  if(viewMode==='game')return {url:item.model||item.image,model:!!item.model,label:item.model?'':'Abrir modelo 3D'};
+  return {url:item.image,model:false,label:''};
+}
+function validColors(colors){
+  return (Array.isArray(colors)?colors:[]).filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c));
+}
 function card(item) {
-  const box = element('button','','card');
-  box.type='button'; box.title=item.name+(releaseFor(item)?' · Lançamento da skin: '+releaseFor(item):'');
-  const media = element('span','','media');
-  media.append(imageNode(item.type==='chroma'?item.model:item.image,item.name));
-  if(item.type==='skin'){
-    const n=(chromasByParent.get(item.id)||[]).filter(x=>owned.has(x.id)).length;
-    if(n) media.append(element('span',n+' '+(n===1?'croma':'cromas'),'chroma-count'));
+  const box=element('article','','card');
+  box.dataset.itemId=item.id;
+  const open=element('button','','card-open');
+  open.type='button';open.title=item.name+(releaseFor(item)?' · Lançamento da skin: '+releaseFor(item):'');
+  const media=element('span','','media');
+  const label=element('span','','preview-label');
+  const info=element('span',item.type==='chroma'?chromaLabel(item):item.name,'info');
+  let selected=item,preview=item;
+  const fav=element('button','','quick-fav');fav.type='button';
+  function updateFav(){
+    const on=favorites.has(selected.id);
+    fav.textContent=on?'♥':'♡';
+    fav.title=on?'Remover dos favoritos':'Favoritar';
+    fav.setAttribute('aria-label',(on?'Remover dos favoritos: ':'Favoritar: ')+selected.name);
+    fav.setAttribute('aria-pressed',String(on));
   }
-  box.append(media,element('span',item.type==='chroma'?chromaLabel(item):item.name,'info'));
-  box.onclick=()=>showDetail(item);
+  function setPreview(target){
+    preview=target;
+    const v=displayImage(target);
+    const old=media.querySelector('img');
+    const img=imageNode(v.url,target.name);
+    if(old)old.replaceWith(img);else media.prepend(img);
+    media.classList.toggle('is-model',v.model);
+    media.classList.toggle('game-fallback',!!v.label);
+    label.textContent=target.id!==item.id?chromaLabel(target):v.label;
+    label.hidden=!label.textContent;
+  }
+  media.append(label);
+  setPreview(item);
+  open.append(media,info);
+  open.onclick=()=>showDetail(selected,viewMode==='game',item.id);
+  fav.onclick=()=>{
+    toggle(favorites,selected.id);save();updateFav();
+    if(tab==='favorite')render();
+  };
+  updateFav();
+  box.append(open,fav);
+  if(item.type==='skin'){
+    const variants=(chromasByParent.get(item.id)||[]).filter(x=>owned.has(x.id));
+    const row=element('div','','swatch-row');
+    if(variants.length){
+      const controls=[];
+      function choose(target){
+        selected=target;setPreview(target);updateFav();
+        for(const [button,id] of controls)button.setAttribute('aria-pressed',String(id===target.id));
+        info.textContent=target.id===item.id?item.name:item.name+' · '+chromaLabel(target);
+      }
+      const reset=element('button','↺','swatch reset');reset.type='button';reset.title='Skin original';reset.setAttribute('aria-label','Skin original');controls.push([reset,item.id]);
+      reset.onclick=()=>choose(item);row.append(reset);
+      for(const [i,v] of variants.entries()){
+        const swatch=element('button','','swatch');swatch.type='button';swatch.title=v.name;swatch.setAttribute('aria-label',v.name);
+        const colors=validColors(v.colors);
+        if(colors.length>1)swatch.style.background='linear-gradient(135deg,'+colors.join(',')+')';
+        else if(colors.length)swatch.style.background=colors[0];
+        else swatch.textContent=String(i+1);
+        controls.push([swatch,v.id]);
+        swatch.addEventListener('pointerenter',()=>setPreview(v));
+        swatch.addEventListener('pointerleave',()=>setPreview(selected));
+        swatch.addEventListener('focus',()=>setPreview(v));
+        swatch.addEventListener('blur',()=>setPreview(selected));
+        swatch.onclick=()=>choose(v);
+        row.append(swatch);
+      }
+      reset.addEventListener('pointerenter',()=>setPreview(item));
+      reset.addEventListener('pointerleave',()=>setPreview(selected));
+      choose(item);
+    }
+    box.append(row);
+  }
   return box;
 }
 
@@ -441,15 +624,17 @@ function chromaGroup(parent,items) {
   const heading=element('button',base?.name||items[0].name,'chroma-heading');
   heading.type='button';
   if(base)heading.prepend(imageNode(base.image,base.name));
-  heading.onclick=()=>showDetail(base && owned.has(base.id) ? base : items[0]);
+  heading.onclick=()=>showDetail(base && owned.has(base.id) ? base : items[0],viewMode==='game',items[0].id);
   const grid=element('div','','chroma-grid');
   grid.append(...items.map(card));
   section.append(heading,grid);
   return section;
 }
 
-function render() {
+function render(append=false) {
   if (!ready) return;
+  syncView();
+  savePrefs();
   const q = normalize($('search').value);
   const type = (tab==='skin'||tab==='chroma') ? tab : kind;
   const items = catalog.filter(item => {
@@ -464,22 +649,30 @@ function render() {
   items.sort((a,b)=>compareItems(a,b));
   const gallery=$('gallery');
   gallery.classList.toggle('chroma-gallery',type==='chroma');
+  const groups=type==='chroma'?groupedChromas(items):[];
+  navigationItems=type==='chroma'?groups.flatMap(([,children])=>children):items;
+  if(activeDetailId){
+    activeNavigationIndex=navigationItems.findIndex(x=>x.id===activeOriginId);
+    updateDetailNav();
+  }
   let shown=0;
+  const visibleGroups=[];
+  if(type==='chroma'){
+    for(const group of groups){if(shown>=limit)break;visibleGroups.push(group);shown+=group[1].length;}
+  }else shown=Math.min(items.length,limit);
+  const ids=type==='chroma'?visibleGroups.map(([parent,children])=>parent+':'+children.map(x=>x.id).join(',')):items.slice(0,shown).map(x=>x.id);
+  const renderKey=[type,viewMode,tab,$('search').value,$('champion').value,$('rarity').value,$('sort').value].join('|');
+  const canAppend=append&&renderKey===lastRenderKey&&lastRenderedIds.length<=ids.length&&lastRenderedIds.every((id,i)=>id===ids[i]);
   if(!items.length){
     gallery.replaceChildren(element('p','Nenhum item encontrado.','empty'));
   }else if(type==='chroma'){
-    const nodes=[];
-    for(const [parent,children] of groupedChromas(items)){
-      if(shown>=limit)break;
-      nodes.push(chromaGroup(parent,children));
-      shown+=children.length;
-    }
-    gallery.replaceChildren(...nodes);
+    const nodes=visibleGroups.slice(canAppend?lastRenderedIds.length:0).map(([parent,children])=>chromaGroup(parent,children));
+    if(canAppend)gallery.append(...nodes);else gallery.replaceChildren(...nodes);
   }else{
-    const visible=items.slice(0,limit);
-    shown=visible.length;
-    gallery.replaceChildren(...visible.map(card));
+    const nodes=items.slice(canAppend?lastRenderedIds.length:0,shown).map(card);
+    if(canAppend)gallery.append(...nodes);else gallery.replaceChildren(...nodes);
   }
+  lastRenderedIds=ids;lastRenderKey=renderKey;
   const skinCount=catalog.filter(x=>owned.has(x.id)&&x.type==='skin').length;
   const chromaCount=catalog.filter(x=>owned.has(x.id)&&x.type==='chroma').length;
   const missing=[...owned].filter(id=>!catalogById.has(id)).length;
@@ -493,6 +686,7 @@ function render() {
   }
   $('more').hidden=items.length<=shown;
   $('more').textContent='Mostrar mais ('+(items.length-shown)+')';
+  observeMore();
   $('type-filter').hidden=tab!=='favorite';
   $('clear-filters').hidden=!($('search').value||$('champion').value||$('rarity').value||$('sort').value!=='name');
   document.querySelectorAll('[data-tab]').forEach(btn=>{
@@ -523,7 +717,29 @@ $('clear-filters').onclick=()=>{
   $('search').value='';$('champion').value='';$('rarity').value='';$('sort').value='name';
   limit=PAGE_SIZE;render();
 };
-$('more').onclick=()=>{limit+=PAGE_SIZE;render();};
+function loadMore(){
+  if(!ready||$('more').hidden||$('modal').open)return;
+  limit+=PAGE_SIZE;
+  render(true);
+}
+function observeMore(){
+  if(!scrollObserver)return;
+  scrollObserver.disconnect();
+  if(!$('more').hidden&&!$('modal').open)scrollObserver.observe($('more'));
+}
+if('IntersectionObserver' in window){
+  scrollObserver=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting))loadMore();
+  },{rootMargin:'240px 0px'});
+}
+$('more').onclick=loadMore;
+document.querySelectorAll('#view-switch button').forEach(button=>{
+  button.onclick=()=>{viewMode=button.dataset.view;render();};
+});
+$('card-size').oninput=()=>{
+  cardSize=Number($('card-size').value);
+  syncView();savePrefs();
+};
 
 function inventoryIds(raw) {
   const data = JSON.parse(raw);
@@ -552,6 +768,7 @@ function inventoryIds(raw) {
 }
 $('import').onclick = () => {
   if (!ready) return alert('Aguarde o catálogo carregar.');
+  activeDetailId=null;activeNavigationIndex=-1;$('detail-nav').hidden=true;
   const detail = $('detail');
   const area = document.createElement('textarea');
   area.placeholder = 'Cole aqui o JSON do inventário ou a lista de IDs.';
