@@ -5,97 +5,61 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skin Closet</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e9a5c9' d='M16 28 4.9 17C-3 9.1 8.6-.9 16 8.3 23.4-.9 35 9.1 27.1 17Z'/%3E%3C/svg%3E">
 
 <style>
-* { box-sizing: border-box; }
-body {
-  background: #101014;
-  color: #eee;
-  font-family: system-ui, sans-serif;
-  margin: 0;
-  padding: 32px;
-}
-h1 { color: #c9afff; margin-bottom: 4px; }
-p { color: #999; }
-nav, .filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 20px 0;
-}
-button, input, select {
-  background: #222228;
-  color: #eee;
-  border: 1px solid #37373e;
-  border-radius: 8px;
-  padding: 10px;
-  font: inherit;
-}
-button { cursor: pointer; }
-button:hover, button.active {
-  background: #7255a3;
-}
-input { flex: 1; min-width: 180px; }
-#gallery, #comparison {
-  display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
-  gap: 16px;
-}
-.card {
-  background: #1b1b21;
-  border: 1px solid #303036;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.card img {
-  width: 100%;
-  height: 230px;
-  object-fit: cover;
-  cursor: zoom-in;
-  background: #16161c;
-}
-.card img.chroma { object-fit: contain; }
-.info { padding: 12px; }
-.info small { color: #aaa; }
-.actions {
-  display: flex;
-  gap: 5px;
-  margin-top: 12px;
-}
-.actions button { flex: 1; font-size: 12px; }
-dialog {
-  background: #19191e;
-  color: white;
-  border: 1px solid #444;
-  border-radius: 12px;
-  width: min(1000px,95vw);
-}
-dialog::backdrop { background: #000c; }
-dialog img { width: 100%; max-height: 75vh; object-fit: contain; }
-footer { color: #777; font-size: 12px; margin-top: 40px; }
-/* Gallery view modes */
-#gallery {grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));}
-.card img.splash {height:auto;aspect-ratio:16/9;object-fit:contain;}
-.card img.loading {height:340px;object-fit:contain;}
-.card img.chroma {height:240px;object-fit:contain;}
-#gallery[data-view="loading"] {grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));}
-.preview-links {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center;}
-.external {color:#c9afff;font-size:12px;text-decoration:none;border:1px solid #4b405e;padding:7px;border-radius:6px;}
-.external:hover {background:#392b50;}
-.detail-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;}
-.detail-grid section:first-child {grid-column:1/-1;}
-.detail-grid img {max-height:440px;}
-.variant-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;}
-.variant-grid img {display:block;height:120px;object-fit:contain;}
-dialog {max-height:90vh;overflow:auto;}
-@media(max-width:600px){body{padding:14px}.actions{flex-wrap:wrap}}
+:root{color-scheme:dark;--bg:#111014;--panel:#1a181e;--line:#302c35;--ink:#eeeaf1;--muted:#a49daa;--accent:#e9b4d1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px clamp(14px,3vw,44px);max-width:1800px;margin-inline:auto}
+header{display:flex;align-items:center;gap:9px;margin:0 0 20px}
+header h1{font-size:19px;letter-spacing:-.5px;font-weight:650;margin:0}
+header svg{width:20px;height:20px;fill:var(--accent)}
+p{color:var(--muted)}
+nav,.filters{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:36px}
+button{cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{background:#28242e;border-color:#514454}
+button.active{background:#372737;color:#f8d6e8;border-color:#61445a}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+nav #import{margin-left:auto}
+input{flex:1;min-width:min(200px,100%)}
+#status{font-size:12px;margin:17px 0 11px}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;align-items:start}
+.card{display:block;width:100%;text-align:left;padding:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:#986c87;background:var(--panel)}
+.card img{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;background:#17151b}
+.card img.chroma{object-fit:contain;padding:4px}
+.card .info{display:block;padding:10px 11px;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+#more{display:block;margin:24px auto}
+#more[hidden]{display:none}
+dialog{background:#1b1920;color:var(--ink);border:1px solid #403844;border-radius:16px;width:min(880px,94vw);max-height:90dvh;overflow:auto;padding:18px}
+dialog::backdrop{background:#08060bd9;backdrop-filter:blur(4px)}
+.dialog-top{display:flex;justify-content:flex-end}
+.dialog-top button{border-radius:50%;width:34px;height:34px;min-height:0;padding:0;font-size:21px}
+h2{font-size:21px;line-height:1.25;margin:0 0 4px}
+h3{font-size:13px;margin:12px 0 8px;font-weight:600}
+#detail>p{margin:4px 0 12px}
+.actions,.preview-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.external{color:#e9c0d8;font-size:13px;text-decoration:none;border:1px solid var(--line);padding:8px 11px;border-radius:8px}
+.external:hover{background:#302634}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start;margin-top:12px}
+.detail-grid section{min-width:0}
+.detail-grid img{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:8px;background:#151319}
+.model-panel{min-width:0}
+.model-panel iframe{display:block;border:0;width:100%;height:clamp(300px,52vh,480px);border-radius:8px;background:#17151b}
+.model-placeholder{display:grid;place-content:center;gap:8px;text-align:center;min-height:220px;background:#151319;border:1px solid var(--line);border-radius:8px;padding:16px;color:var(--muted)}
+.variant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.variant-grid button{font-size:11px;padding:6px;overflow-wrap:anywhere}
+.variant-grid img{display:block;width:100%;height:84px;object-fit:contain;margin-bottom:5px}
+footer{font-size:11px;color:#87818e;margin-top:36px}
+@media(max-width:600px){body{padding:14px}#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card .info{font-size:12px;padding:8px}.detail-grid{grid-template-columns:1fr}nav #import{margin-left:0}dialog{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 
 <body>
 
-<h1>✦ Skin Closet</h1>
-<p>Seu guarda-roupa de League of Legends.</p>
+<header><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 28 4.9 17C-3 9.1 8.6-.9 16 8.3 23.4-.9 35 9.1 27.1 17Z"/></svg><h1>Skin Closet</h1></header>
 
 <nav id="tabs">
   <button data-tab="owned">Minha coleção</button>
@@ -103,7 +67,6 @@ dialog {max-height:90vh;overflow:auto;}
   <button data-tab="chroma">Cromas</button>
   <button data-tab="favorite">♡ Favoritas</button>
   <button data-tab="all">Catálogo</button>
-  <button id="compare">Comparar</button>
   <button id="import">Importar coleção</button>
 </nav>
 
@@ -111,7 +74,6 @@ dialog {max-height:90vh;overflow:auto;}
   <input id="search" placeholder="Pesquisar skins, cromas ou campeões...">
   <select id="champion"><option value="">Todos os campeões</option></select>
   <select id="rarity"><option value="">Todas as raridades</option></select>
-  <select id="view" aria-label="Visualização"><option value="splash">Splash art horizontal</option><option value="loading">Tela de carregamento</option><option value="model">Prévia do personagem</option></select>
   <select id="sort">
     <option value="name">Nome A-Z</option>
     <option value="champion">Campeão</option>
@@ -123,7 +85,7 @@ dialog {max-height:90vh;overflow:auto;}
 <button id="more" hidden>Mostrar mais</button>
 
 <dialog id="modal">
-  <button onclick="this.parentElement.close()">Fechar</button>
+  <div class="dialog-top"><button aria-label="Fechar" onclick="this.closest('dialog').close()">×</button></div>
   <div id="detail"></div>
 </dialog>
 
@@ -160,13 +122,11 @@ if (localStorage.getItem('closet-seed-version') !== '2026-12-10') {
   localStorage.setItem('closet-seed-version','2026-12-10');
 }
 const favorites = read('closet-favorites');
-const comparison = new Set();
 
 let catalog = [];
 let tab = 'owned';
 let limit = 80;
 let ready = false;
-let view = "splash";
 
 const normalize = s => String(s || '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -210,7 +170,7 @@ async function load() {
         name: skin.name,
         champion: names.get(Math.floor(skin.id / 1000)) || '',
         rarity: skin.rarity || '',
-        image: asset(skin.uncenteredSplashPath || skin.splashPath),
+        image: asset(skin.splashPath || skin.uncenteredSplashPath),
         loading: asset(skin.loadScreenPath),
         model: asset(skin.chromaPath),
         video: skin.previewVideoUrl || "",
@@ -260,108 +220,87 @@ async function load() {
   }
 }
 
-function imageFor(item, mode = view) {
-  if (mode === 'loading') return item.loading || item.image;
-  if (mode === 'model' || item.type === 'chroma') return item.model || item.image;
-  return item.image;
-}
-
 function externalLink(label,url) {
   const a = element('a',label,'external');
-  a.href = url;
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
+  a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
   return a;
 }
 
-function previewLinks(item) {
-  const links = element('div','','preview-links');
-  links.append(
-    externalLink('Modelo 3D ↗','https://modelviewer.lol/model-viewer?id=' + encodeURIComponent(item.parent || item.id)),
-    externalLink('Vídeo em jogo ↗','https://www.youtube.com/results?search_query=' + encodeURIComponent(item.name + ' ' + item.champion + ' League of Legends SkinSpotlights gameplay'))
-  );
-  if (item.type === 'chroma') links.append(element('small','No visualizador 3D, selecione o croma correspondente.'));
-  return links;
+function imageNode(url, alt, className) {
+  const img = element('img');
+  img.alt = alt; img.loading = 'lazy';
+  if (className) img.className = className;
+  const fallback = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#211d25"/><text x="160" y="94" fill="#b3a6b3" text-anchor="middle" font-size="13" font-family="sans-serif">Imagem indisponível</text></svg>');
+  img.onerror = () => { img.onerror = null; img.src = fallback; };
+  img.src = url || fallback;
+  return img;
+}
+
+function modelParams(item, gameCamera = false) {
+  const params = new URLSearchParams({id:item.parent || item.id,group:'lol',dark:'true',lang:'pt-BR',background:gameCamera?'league':'17151b',cameraStyle:gameCamera?'lol':'default'});
+  if (item.type === 'chroma') params.set('chroma',item.id);
+  return params.toString();
 }
 
 function showDetail(item) {
   const detail = $('detail');
+  const actions = element('div','','actions');
+  const own = element('button',owned.has(item.id)?'✓ Tenho':'+ Tenho');
+  const fav = element('button',favorites.has(item.id)?'♥ Favorita':'♡ Favoritar');
+  own.onclick = () => {toggle(owned,item.id);save();render();own.textContent=owned.has(item.id)?'✓ Tenho':'+ Tenho';};
+  fav.onclick = () => {toggle(favorites,item.id);save();render();fav.textContent=favorites.has(item.id)?'♥ Favorita':'♡ Favoritar';};
+  actions.append(own,fav,externalLink('Vídeo em jogo ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(item.name+' '+item.champion+' League of Legends SkinSpotlights gameplay')),externalLink('Abrir 3D em outra aba ↗','https://modelviewer.lol/model-viewer?'+modelParams(item)));
   const grid = element('div','','detail-grid');
-  for (const [title,url] of [['Splash art',item.image],['Tela de carregamento',item.loading],['Prévia do personagem',item.model]]) {
-    const pane = element('section');
-    pane.append(element('h3',title));
-    if (url) {
-      const img = element('img'); img.src = url; img.alt = title + ' — ' + item.name;
-      pane.append(img);
-    } else {
-      pane.append(element('p','Imagem indisponível. Use o modelo 3D.'));
-    }
-    grid.append(pane);
+  const art = element('section');
+  art.append(element('h3',item.type==='chroma'?'Croma':'Tela de carregamento'),imageNode(item.type==='chroma'?item.model:item.loading,item.name));
+  if (item.type==='chroma' && item.loading) {
+    art.append(element('h3','Carregamento da skin original'),imageNode(item.loading,item.name+' — skin original'));
   }
-  detail.replaceChildren(element('h2',item.name),element('p',item.champion + (item.type === 'chroma' ? ' · Artes da skin original' : '')),previewLinks(item),grid);
+  const model = element('section','','model-panel');
+  model.append(element('h3','Modelo 3D'));
+  const holder = element('div','','model-placeholder');
+  const open = element('button','Carregar modelo 3D');
+  const camera = element('button','Câmera do jogo');
+  holder.append(open,camera,element('small','Visualizador Khada · carregado sob demanda'));
+  function mount(game) {
+    const frame = element('iframe');
+    frame.title = 'Modelo 3D — '+item.name;
+    frame.src = 'https://modelviewer.lol/embed?'+modelParams(item,game);
+    frame.allowFullscreen = true;
+    const toolbar = element('div','','actions');
+    const standard = element('button','Câmera livre');
+    const ingame = element('button','Câmera do jogo');
+    standard.onclick=()=>mount(false);ingame.onclick=()=>mount(true);
+    toolbar.append(standard,ingame);
+    model.replaceChildren(element('h3','Modelo 3D'),toolbar,frame);
+  }
+  open.onclick=()=>mount(false);camera.onclick=()=>mount(true);
+  model.append(holder);
+  grid.append(art,model);
+  detail.replaceChildren(element('h2',item.name),element('p',item.champion+(item.type==='chroma'?' · Croma':'')),actions,grid);
   const parent = item.parent || item.id;
   const variants = catalog.filter(x => x.parent === parent && owned.has(x.id));
   if (variants.length) {
     const strip = element('div','','variant-grid');
     for (const v of variants) {
-      const b = element('button',v.name); const img = element('img');
-      img.src = v.model || v.image; img.alt = v.name; img.loading = 'lazy';
-      b.prepend(img); b.onclick = () => showDetail(v); strip.append(b);
+      const button = element('button',v.name);
+      button.prepend(imageNode(v.model,v.name,'chroma'));
+      button.onclick=()=>showDetail(v);
+      if(v.id===item.id)button.classList.add('active');
+      strip.append(button);
     }
-    detail.append(element('h3','Cromas da minha coleção'),strip);
+    detail.append(element('h3','Meus cromas'),strip);
   }
   if (!$('modal').open) $('modal').showModal();
 }
 
+$('modal').addEventListener('close',()=> $('detail').replaceChildren());
+
 function card(item) {
-  const box = element('article','','card');
-  const img = element('img');
-  img.src = imageFor(item);
-  img.loading = 'lazy';
-  img.alt = item.name;
-  img.className = view === 'loading' ? 'loading' : (item.type === 'chroma' || view === 'model') ? 'chroma' : 'splash';
-  img.onclick = () => showDetail(item);
-  img.onerror = () => { img.onerror = null; if (item.image && img.src !== item.image) { img.src = item.image; img.alt = 'Arte alternativa — ' + item.name; } };
-
-  const info = element('div','','info');
-  info.append(
-    element('strong',item.name),
-    document.createElement('br'),
-    element('small',item.champion + ' · ' +
-      (item.type === 'chroma' ? 'Croma' : 'Skin'))
-  );
-
-  const actions = element('div','','actions');
-
-  const own = element('button',owned.has(item.id) ? '✓ Tenho' : '+ Tenho');
-  own.onclick = () => {
-    toggle(owned,item.id);
-    save();
-    render();
-  };
-
-  const fav = element('button',favorites.has(item.id) ? '♥' : '♡');
-  fav.onclick = () => {
-    toggle(favorites,item.id);
-    save();
-    render();
-  };
-
-  const cmp = element('button',comparison.has(item.id) ? '✓ Comparar' : 'Comparar');
-  cmp.onclick = () => {
-    if (comparison.size >= 4 && !comparison.has(item.id)) {
-      alert('Selecione até quatro itens.');
-      return;
-    }
-    toggle(comparison,item.id);
-    render();
-  };
-
-  actions.append(own,fav,cmp);
-  if (view === 'model' && !item.model) info.append(element('small','Prévia estática indisponível — abra o modelo 3D.'));
-  if (view === 'loading' && item.type === 'chroma') info.append(element('small','Arte de carregamento da skin original.'));
-  info.append(actions,previewLinks(item));
-  box.append(img,info);
+  const box = element('button','','card');
+  box.type='button';
+  box.append(imageNode(item.type==='chroma'?item.model:item.image,item.name,item.type==='chroma'?'chroma':'splash'),element('span',item.name,'info'));
+  box.onclick=()=>showDetail(item);
   return box;
 }
 
@@ -383,7 +322,6 @@ function render() {
   items.sort((a,b) =>
     a[$('sort').value].localeCompare(b[$('sort').value],'pt-BR'));
 
-  $('gallery').dataset.view = view;
   $('gallery').replaceChildren(...items.slice(0,limit).map(card));
   $('status').textContent =
     `${catalog.filter(x=>owned.has(x.id)&&x.type==="skin").length} skins · ${catalog.filter(x=>owned.has(x.id)&&x.type==="chroma").length} cromas na coleção · ${items.length} resultados`;
@@ -391,7 +329,6 @@ function render() {
   if (missing) $('status').textContent += ` · ${missing} IDs sem correspondência`;
 
   $('more').hidden = items.length <= limit;
-  $('compare').textContent = `Comparar (${comparison.size})`;
 
   document.querySelectorAll('[data-tab]').forEach(btn =>
     btn.classList.toggle('active',btn.dataset.tab === tab));
@@ -412,27 +349,9 @@ for (const id of ['search','champion','rarity','sort']) {
   };
 }
 
-$('view').onchange = () => { view = $('view').value; render(); };
-
 $('more').onclick = () => {
   limit += 80;
   render();
-};
-
-$('compare').onclick = () => {
-  if (!comparison.size) return alert('Selecione itens para comparar.');
-  const grid = element('div');
-  grid.id = 'comparison';
-  for (const item of catalog.filter(x => comparison.has(x.id))) {
-    const box = element('div');
-    const img = element('img');
-    img.src = imageFor(item);
-    img.alt = item.name;
-    box.append(img,element('p',item.name));
-    grid.append(box);
-  }
-  $('detail').replaceChildren(element('h2','Comparação'),grid);
-  $('modal').showModal();
 };
 
 function inventoryIds(raw) {
