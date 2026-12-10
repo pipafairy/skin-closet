@@ -88,6 +88,7 @@ footer { color: #777; font-size: 12px; margin-top: 40px; }
   <button data-tab="favorite">♡ Favoritas</button>
   <button data-tab="all">Catálogo</button>
   <button id="compare">Comparar</button>
+  <button id="import">Importar coleção</button>
 </nav>
 
 <div class="filters">
@@ -351,6 +352,27 @@ $('compare').onclick = () => {
   }
   $('detail').replaceChildren(element('h2','Comparação'),grid);
   $('modal').showModal();
+};
+
+$('import').onclick = () => {
+  if (!ready) return alert('Aguarde o catálogo carregar.');
+  const raw = prompt('Cole a lista JSON de IDs das skins e cromas que você possui. Nenhuma senha ou token é necessário.');
+  if (raw === null) return;
+  let ids;
+  try { ids = JSON.parse(raw); } catch { return alert('Lista JSON inválida.'); }
+  if (!Array.isArray(ids) || !ids.length || !ids.every(x => (typeof x === 'number' || typeof x === 'string') && /^\d+$/.test(String(x)))) return alert('Cole apenas uma lista não vazia de IDs numéricos.');
+  const known = new Set(catalog.map(x => x.id));
+  const matches = [...new Set(ids.map(String))].filter(x => known.has(x));
+  if (!matches.length) return alert('Nenhum ID encontrado no catálogo.');
+  for (const id of matches) owned.add(id);
+  save();
+  tab = 'owned';
+  limit = 80;
+  $('search').value = '';
+  $('champion').value = '';
+  $('rarity').value = '';
+  render();
+  alert(matches.length + ' itens reconhecidos. ' + (new Set(ids.map(String)).size - matches.length) + ' IDs não encontrados (incluindo possíveis skins base).');
 };
 
 load();
