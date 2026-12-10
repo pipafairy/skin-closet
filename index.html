@@ -1,0 +1,359 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin Closet</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #101014;
+  color: #eee;
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  padding: 32px;
+}
+h1 { color: #c9afff; margin-bottom: 4px; }
+p { color: #999; }
+nav, .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+button, input, select {
+  background: #222228;
+  color: #eee;
+  border: 1px solid #37373e;
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+}
+button { cursor: pointer; }
+button:hover, button.active {
+  background: #7255a3;
+}
+input { flex: 1; min-width: 180px; }
+#gallery, #comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+  gap: 16px;
+}
+.card {
+  background: #1b1b21;
+  border: 1px solid #303036;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.card img {
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+  cursor: zoom-in;
+  background: #16161c;
+}
+.card img.chroma { object-fit: contain; }
+.info { padding: 12px; }
+.info small { color: #aaa; }
+.actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 12px;
+}
+.actions button { flex: 1; font-size: 12px; }
+dialog {
+  background: #19191e;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 12px;
+  width: min(1000px,95vw);
+}
+dialog::backdrop { background: #000c; }
+dialog img { width: 100%; max-height: 75vh; object-fit: contain; }
+footer { color: #777; font-size: 12px; margin-top: 40px; }
+</style>
+</head>
+
+<body>
+
+<h1>✦ Skin Closet</h1>
+<p>Seu guarda-roupa de League of Legends.</p>
+
+<nav id="tabs">
+  <button data-tab="owned">Minha coleção</button>
+  <button data-tab="skin">Skins</button>
+  <button data-tab="chroma">Cromas</button>
+  <button data-tab="favorite">♡ Favoritas</button>
+  <button data-tab="all">Catálogo</button>
+  <button id="compare">Comparar</button>
+</nav>
+
+<div class="filters">
+  <input id="search" placeholder="Pesquisar skins, cromas ou campeões...">
+  <select id="champion"><option value="">Todos os campeões</option></select>
+  <select id="rarity"><option value="">Todas as raridades</option></select>
+  <select id="sort">
+    <option value="name">Nome A-Z</option>
+    <option value="champion">Campeão</option>
+  </select>
+</div>
+
+<p id="status">Carregando catálogo...</p>
+<div id="gallery"></div>
+<button id="more" hidden>Mostrar mais</button>
+
+<dialog id="modal">
+  <button onclick="this.parentElement.close()">Fechar</button>
+  <div id="detail"></div>
+</dialog>
+
+<footer>
+Projeto pessoal não oficial. League of Legends e suas imagens pertencem à Riot Games.
+Dados fornecidos pelo CommunityDragon.
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const root = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/';
+const dataURL = root + 'pt_br/v1/';
+
+function asset(path) {
+  return path ? root + 'default/' +
+    path.replace(/^\/lol-game-data\/assets\//i,'').toLowerCase() : '';
+}
+
+function read(key) {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+const owned = read('closet-owned');
+const favorites = read('closet-favorites');
+const comparison = new Set();
+
+let catalog = [];
+let tab = 'owned';
+let limit = 80;
+let ready = false;
+
+const normalize = s => String(s || '').normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+function save() {
+  localStorage.setItem('closet-owned', JSON.stringify([...owned]));
+  localStorage.setItem('closet-favorites', JSON.stringify([...favorites]));
+}
+
+function toggle(set, id) {
+  set.has(id) ? set.delete(id) : set.add(id);
+}
+
+async function json(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error('Falha ao carregar catálogo');
+  return response.json();
+}
+
+function element(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+
+async function load() {
+  try {
+    const [skins, champions] = await Promise.all([
+      json(dataURL + 'skins.json'),
+      json(dataURL + 'champion-summary.json')
+    ]);
+
+    const names = new Map(champions.map(c => [c.id,c.name]));
+
+    for (const skin of Object.values(skins)) {
+      if (!skin.id || skin.isBase || skin.id % 1000 === 0) continue;
+
+      const base = {
+        id: String(skin.id),
+        name: skin.name,
+        champion: names.get(Math.floor(skin.id / 1000)) || '',
+        rarity: skin.rarity || '',
+        image: asset(skin.uncenteredSplashPath || skin.splashPath),
+        type: 'skin'
+      };
+
+      catalog.push(base);
+
+      for (const chroma of skin.chromas || []) {
+        catalog.push({
+          ...base,
+          id: String(chroma.id),
+          parent: base.id,
+          name: chroma.name || base.name + ' — Croma',
+          image: asset(chroma.chromaPath || chroma.tilePath),
+          type: 'chroma'
+        });
+      }
+    }
+
+    const rarities = {
+      kNoRarity: 'Comum',
+      kEpic: 'Épica',
+      kLegendary: 'Lendária',
+      kMythic: 'Mítica',
+      kUltimate: 'Ultimate',
+      kTranscendent: 'Transcendente',
+      kExalted: 'Exaltada'
+    };
+
+    for (const name of [...new Set(catalog.map(x => x.champion))].sort()) {
+      if (name) $('champion').add(new Option(name,name));
+    }
+
+    for (const r of [...new Set(catalog.map(x => x.rarity))]) {
+      if (r) $('rarity').add(new Option(rarities[r] || r,r));
+    }
+
+    catalog = [...new Map(catalog.map(x => [x.id,x])).values()];
+    ready = true;
+    tab = owned.size ? 'owned' : 'all';
+    render();
+  } catch (error) {
+    $('status').textContent = 'Não foi possível carregar o catálogo. Recarregue a página.';
+    console.error(error);
+  }
+}
+
+function card(item) {
+  const box = element('article','','card');
+  const img = element('img');
+  img.src = item.image;
+  img.loading = 'lazy';
+  img.alt = item.name;
+  if (item.type === 'chroma') img.className = 'chroma';
+
+  img.onclick = () => {
+    const detail = $('detail');
+    detail.replaceChildren(element('h2',item.name));
+    const large = element('img');
+    large.src = item.image;
+    large.alt = item.name;
+    detail.append(large);
+    $('modal').showModal();
+  };
+
+  const info = element('div','','info');
+  info.append(
+    element('strong',item.name),
+    document.createElement('br'),
+    element('small',item.champion + ' · ' +
+      (item.type === 'chroma' ? 'Croma' : 'Skin'))
+  );
+
+  const actions = element('div','','actions');
+
+  const own = element('button',owned.has(item.id) ? '✓ Tenho' : '+ Tenho');
+  own.onclick = () => {
+    toggle(owned,item.id);
+    save();
+    render();
+  };
+
+  const fav = element('button',favorites.has(item.id) ? '♥' : '♡');
+  fav.onclick = () => {
+    toggle(favorites,item.id);
+    save();
+    render();
+  };
+
+  const cmp = element('button',comparison.has(item.id) ? '✓ Comparar' : 'Comparar');
+  cmp.onclick = () => {
+    if (comparison.size >= 4 && !comparison.has(item.id)) {
+      alert('Selecione até quatro itens.');
+      return;
+    }
+    toggle(comparison,item.id);
+    render();
+  };
+
+  actions.append(own,fav,cmp);
+  info.append(actions);
+  box.append(img,info);
+  return box;
+}
+
+function render() {
+  if (!ready) return;
+
+  const q = normalize($('search').value);
+
+  const items = catalog.filter(item => {
+    if (tab === 'owned' && !owned.has(item.id)) return false;
+    if (tab === 'favorite' && !favorites.has(item.id)) return false;
+    if (['skin','chroma'].includes(tab) &&
+        (item.type !== tab || !owned.has(item.id))) return false;
+    if ($('champion').value && item.champion !== $('champion').value) return false;
+    if ($('rarity').value && item.rarity !== $('rarity').value) return false;
+    return normalize(item.name + ' ' + item.champion).includes(q);
+  });
+
+  items.sort((a,b) =>
+    a[$('sort').value].localeCompare(b[$('sort').value],'pt-BR'));
+
+  $('gallery').replaceChildren(...items.slice(0,limit).map(card));
+  $('status').textContent =
+    `${owned.size} itens na coleção · ${items.length} resultados`;
+
+  $('more').hidden = items.length <= limit;
+  $('compare').textContent = `Comparar (${comparison.size})`;
+
+  document.querySelectorAll('[data-tab]').forEach(btn =>
+    btn.classList.toggle('active',btn.dataset.tab === tab));
+}
+
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.onclick = () => {
+    tab = btn.dataset.tab;
+    limit = 80;
+    render();
+  };
+});
+
+for (const id of ['search','champion','rarity','sort']) {
+  $(id).oninput = () => {
+    limit = 80;
+    render();
+  };
+}
+
+$('more').onclick = () => {
+  limit += 80;
+  render();
+};
+
+$('compare').onclick = () => {
+  if (!comparison.size) return alert('Selecione itens para comparar.');
+  const grid = element('div');
+  grid.id = 'comparison';
+  for (const item of catalog.filter(x => comparison.has(x.id))) {
+    const box = element('div');
+    const img = element('img');
+    img.src = item.image;
+    img.alt = item.name;
+    box.append(img,element('p',item.name));
+    grid.append(box);
+  }
+  $('detail').replaceChildren(element('h2','Comparação'),grid);
+  $('modal').showModal();
+};
+
+load();
+</script>
+</body>
+</html>
