@@ -73,6 +73,22 @@ dialog {
 dialog::backdrop { background: #000c; }
 dialog img { width: 100%; max-height: 75vh; object-fit: contain; }
 footer { color: #777; font-size: 12px; margin-top: 40px; }
+/* Gallery view modes */
+#gallery {grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));}
+.card img.splash {height:auto;aspect-ratio:16/9;object-fit:contain;}
+.card img.loading {height:340px;object-fit:contain;}
+.card img.chroma {height:240px;object-fit:contain;}
+#gallery[data-view="loading"] {grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));}
+.preview-links {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center;}
+.external {color:#c9afff;font-size:12px;text-decoration:none;border:1px solid #4b405e;padding:7px;border-radius:6px;}
+.external:hover {background:#392b50;}
+.detail-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;}
+.detail-grid section:first-child {grid-column:1/-1;}
+.detail-grid img {max-height:440px;}
+.variant-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;}
+.variant-grid img {display:block;height:120px;object-fit:contain;}
+dialog {max-height:90vh;overflow:auto;}
+@media(max-width:600px){body{padding:14px}.actions{flex-wrap:wrap}}
 </style>
 </head>
 
@@ -95,6 +111,7 @@ footer { color: #777; font-size: 12px; margin-top: 40px; }
   <input id="search" placeholder="Pesquisar skins, cromas ou campeões...">
   <select id="champion"><option value="">Todos os campeões</option></select>
   <select id="rarity"><option value="">Todas as raridades</option></select>
+  <select id="view" aria-label="Visualização"><option value="splash">Splash art horizontal</option><option value="loading">Tela de carregamento</option><option value="model">Prévia do personagem</option></select>
   <select id="sort">
     <option value="name">Nome A-Z</option>
     <option value="champion">Campeão</option>
@@ -134,7 +151,14 @@ function read(key) {
   }
 }
 
+// Public collection supplied by the owner, 2026-12-10. Non-cosmetic 60xxxxxx IDs intentionally excluded.
+const publishedIds = [1008,1009,1013,1059,5001,7002,7004,7005,7006,7007,7008,7009,7010,7020,7024,7025,7028,7029,10078,11009,13002,15001,15025,15031,16001,16005,16007,16008,16009,16014,16015,16016,16017,16018,16022,16024,16027,16032,16037,16039,16041,16042,16044,16051,16063,16069,17002,17004,17005,17007,17011,17018,17025,18005,18010,18021,18023,18033,18037,18038,18061,19001,19003,19010,19018,19023,19025,20005,20044,21005,21006,21015,21031,21035,21036,21037,21038,22008,22011,22012,22013,22015,22023,22025,22026,22027,22028,22029,22031,24013,25001,25004,25010,25017,25019,25020,25021,25022,25023,25025,25026,25029,25039,25040,28001,28003,28008,28010,28011,28013,28014,28015,28018,28019,28021,28024,28026,28029,29001,29003,29021,29023,29024,32005,32007,32044,37006,37017,37022,37045,37048,37050,37052,39001,39004,39026,39033,40007,40008,40020,40027,40031,40032,40036,40038,40040,40067,40073,43002,43004,43027,43039,43040,43041,43044,45013,45017,51002,51006,51008,51010,51013,51015,51017,51018,51019,51022,51024,51025,51026,51027,51028,51039,51040,51045,51047,51054,51060,53022,54005,55004,55010,55029,55031,55033,55035,61004,61007,61020,61023,61024,61025,61026,61027,61029,61033,61036,61037,61040,61042,64027,67004,67011,67012,67014,67020,67021,67022,68013,69009,69011,69012,69013,69014,69015,69016,76003,78002,78024,81018,81020,81021,84003,84004,84009,84032,84044,84046,84047,84048,84061,84064,84066,84082,89004,89022,89023,90038,92003,92007,92016,92018,96055,96056,96057,98001,98051,99003,99006,99007,99014,99015,99017,99019,99022,99025,99026,99028,99029,99037,102006,103001,103002,103003,103004,103005,103006,103008,103009,103010,103012,103013,103014,103015,103017,103019,103020,103021,103022,103023,103024,103025,103026,103027,103028,103029,103030,103031,103032,103035,103036,103037,103038,103039,103040,103042,103046,103048,103050,103051,103052,103053,103054,103055,103057,103059,103060,103061,103062,103063,103064,103075,103088,103094,103095,103096,103097,103100,103101,103102,103103,103104,103105,117001,117002,117003,117004,117006,117015,117022,117024,117027,117046,117047,117049,117052,117053,117056,117061,119068,119069,126024,131002,131012,131025,131027,131031,131032,131035,134016,134021,134022,134043,142002,142007,142009,142010,142011,142012,142014,142016,143005,143007,143009,143013,143016,143028,145026,145040,145042,145043,145044,145045,145046,145083,145090,145091,147001,147002,147003,147004,147007,147011,147043,147050,147057,147059,147066,147067,147068,147069,147071,147073,147076,147077,147078,147081,157001,157010,157018,157056,163001,166020,201020,222002,222004,222037,222038,222044,222047,222050,235010,235014,235026,235034,235036,235056,235060,245019,245021,245023,245025,245027,245046,246001,246002,246004,246011,246015,246016,246018,246020,246026,254029,267001,267003,267005,267009,267015,267017,267018,267019,267020,267021,267022,267023,267024,267026,267027,267028,267029,267031,267032,267051,350001,350006,350009,350037,360010,360020,412006,412010,427011,497002,497004,497005,497008,497027,497034,498001,498004,498005,498007,498017,498020,498023,498025,498047,498052,518010,518031,555053,777010,876001,876003,876004,876005,876006,876007,876008,893001,893009,893011,893016,893020,893026,893027,901001,910001];
 const owned = read('closet-owned');
+if (localStorage.getItem('closet-seed-version') !== '2026-12-10') {
+  for (const id of publishedIds) owned.add(String(id));
+  localStorage.setItem('closet-owned', JSON.stringify([...owned]));
+  localStorage.setItem('closet-seed-version','2026-12-10');
+}
 const favorites = read('closet-favorites');
 const comparison = new Set();
 
@@ -142,6 +166,7 @@ let catalog = [];
 let tab = 'owned';
 let limit = 80;
 let ready = false;
+let view = "splash";
 
 const normalize = s => String(s || '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -178,7 +203,7 @@ async function load() {
     const names = new Map(champions.map(c => [c.id,c.name]));
 
     for (const skin of Object.values(skins)) {
-      if (!skin.id || skin.isBase || skin.id % 1000 === 0) continue;
+      if (!skin.id || skin.isBase || skin.id % 1000 === 0 || skin.skinClassification === "kRecolor") continue;
 
       const base = {
         id: String(skin.id),
@@ -186,6 +211,9 @@ async function load() {
         champion: names.get(Math.floor(skin.id / 1000)) || '',
         rarity: skin.rarity || '',
         image: asset(skin.uncenteredSplashPath || skin.splashPath),
+        loading: asset(skin.loadScreenPath),
+        model: asset(skin.chromaPath),
+        video: skin.previewVideoUrl || "",
         type: 'skin'
       };
 
@@ -197,7 +225,8 @@ async function load() {
           id: String(chroma.id),
           parent: base.id,
           name: chroma.name || base.name + ' — Croma',
-          image: asset(chroma.chromaPath || chroma.tilePath),
+          image: base.image,
+          model: asset(chroma.chromaPath || chroma.tilePath) || root + "default/v1/champion-chroma-images/" + chroma.id + ".png",
           type: 'chroma'
         });
       }
@@ -221,7 +250,7 @@ async function load() {
       if (r) $('rarity').add(new Option(rarities[r] || r,r));
     }
 
-    catalog = [...new Map(catalog.map(x => [x.id,x])).values()];
+    catalog = [...new Map(catalog.sort((a,b) => Number(a.type === 'chroma') - Number(b.type === 'chroma')).map(x => [x.id,x])).values()];
     ready = true;
     tab = owned.size ? 'owned' : 'all';
     render();
@@ -231,23 +260,68 @@ async function load() {
   }
 }
 
+function imageFor(item, mode = view) {
+  if (mode === 'loading') return item.loading || item.image;
+  if (mode === 'model' || item.type === 'chroma') return item.model || item.image;
+  return item.image;
+}
+
+function externalLink(label,url) {
+  const a = element('a',label,'external');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+
+function previewLinks(item) {
+  const links = element('div','','preview-links');
+  links.append(
+    externalLink('Modelo 3D ↗','https://www.modelviewer.lol/model-viewer?id=' + encodeURIComponent(item.parent || item.id) + '&lang=pt-BR'),
+    externalLink('Vídeo em jogo ↗','https://www.youtube.com/results?search_query=' + encodeURIComponent(item.name + ' ' + item.champion + ' League of Legends SkinSpotlights gameplay'))
+  );
+  if (item.type === 'chroma') links.append(element('small','No visualizador 3D, selecione o croma correspondente.'));
+  return links;
+}
+
+function showDetail(item) {
+  const detail = $('detail');
+  const grid = element('div','','detail-grid');
+  for (const [title,url] of [['Splash art',item.image],['Tela de carregamento',item.loading],['Prévia do personagem',item.model]]) {
+    const pane = element('section');
+    pane.append(element('h3',title));
+    if (url) {
+      const img = element('img'); img.src = url; img.alt = title + ' — ' + item.name;
+      pane.append(img);
+    } else {
+      pane.append(element('p','Imagem indisponível. Use o modelo 3D.'));
+    }
+    grid.append(pane);
+  }
+  detail.replaceChildren(element('h2',item.name),element('p',item.champion + (item.type === 'chroma' ? ' · Artes da skin original' : '')),previewLinks(item),grid);
+  const parent = item.parent || item.id;
+  const variants = catalog.filter(x => x.parent === parent && owned.has(x.id));
+  if (variants.length) {
+    const strip = element('div','','variant-grid');
+    for (const v of variants) {
+      const b = element('button',v.name); const img = element('img');
+      img.src = v.model || v.image; img.alt = v.name; img.loading = 'lazy';
+      b.prepend(img); b.onclick = () => showDetail(v); strip.append(b);
+    }
+    detail.append(element('h3','Cromas da minha coleção'),strip);
+  }
+  if (!$('modal').open) $('modal').showModal();
+}
+
 function card(item) {
   const box = element('article','','card');
   const img = element('img');
-  img.src = item.image;
+  img.src = imageFor(item);
   img.loading = 'lazy';
   img.alt = item.name;
-  if (item.type === 'chroma') img.className = 'chroma';
-
-  img.onclick = () => {
-    const detail = $('detail');
-    detail.replaceChildren(element('h2',item.name));
-    const large = element('img');
-    large.src = item.image;
-    large.alt = item.name;
-    detail.append(large);
-    $('modal').showModal();
-  };
+  img.className = view === 'loading' ? 'loading' : (item.type === 'chroma' || view === 'model') ? 'chroma' : 'splash';
+  img.onclick = () => showDetail(item);
+  img.onerror = () => { img.onerror = null; if (item.image && img.src !== item.image) { img.src = item.image; img.alt = 'Arte alternativa — ' + item.name; } };
 
   const info = element('div','','info');
   info.append(
@@ -284,7 +358,7 @@ function card(item) {
   };
 
   actions.append(own,fav,cmp);
-  info.append(actions);
+  info.append(actions,previewLinks(item));
   box.append(img,info);
   return box;
 }
@@ -307,9 +381,12 @@ function render() {
   items.sort((a,b) =>
     a[$('sort').value].localeCompare(b[$('sort').value],'pt-BR'));
 
+  $('gallery').dataset.view = view;
   $('gallery').replaceChildren(...items.slice(0,limit).map(card));
   $('status').textContent =
-    `${owned.size} itens na coleção · ${items.length} resultados`;
+    `${catalog.filter(x=>owned.has(x.id)&&x.type==="skin").length} skins · ${catalog.filter(x=>owned.has(x.id)&&x.type==="chroma").length} cromas na coleção · ${items.length} resultados`;
+  const missing = [...owned].filter(id => !catalog.some(x => x.id === id)).length;
+  if (missing) $('status').textContent += ` · ${missing} IDs sem correspondência`;
 
   $('more').hidden = items.length <= limit;
   $('compare').textContent = `Comparar (${comparison.size})`;
@@ -333,6 +410,8 @@ for (const id of ['search','champion','rarity','sort']) {
   };
 }
 
+$('view').onchange = () => { view = $('view').value; render(); };
+
 $('more').onclick = () => {
   limit += 80;
   render();
@@ -345,7 +424,7 @@ $('compare').onclick = () => {
   for (const item of catalog.filter(x => comparison.has(x.id))) {
     const box = element('div');
     const img = element('img');
-    img.src = item.image;
+    img.src = imageFor(item);
     img.alt = item.name;
     box.append(img,element('p',item.name));
     grid.append(box);
