@@ -94,7 +94,6 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
     <button data-tab="skin">Skins</button>
     <button data-tab="chroma">Cromas</button>
     <button data-tab="favorite">♡ Favoritas</button>
-    <button data-tab="all">Catálogo</button>
   </nav>
   <button id="import" title="Importar coleção">＋ Importar</button>
 </div></header>
@@ -107,7 +106,7 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
     <button id="clear-filters" hidden>Limpar</button>
   </div>
   <div class="summary">
-    <p id="status" role="status" aria-live="polite">Carregando catálogo…</p>
+    <p id="status" role="status" aria-live="polite">Carregando sua coleção…</p>
     <div id="type-filter" aria-label="Tipo de item" hidden><button data-kind="skin">Skins</button><button data-kind="chroma">Cromas</button></div>
   </div>
   <div id="gallery"></div>
@@ -165,6 +164,16 @@ let ready = false;
 const normalize = s => String(s || '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
+function isClassicSkin(skin, championName) {
+  const id = Number(skin.id);
+  if (!Number.isSafeInteger(id) || id <= 0 || id % 1000 === 0 || skin.isBase === true) return true;
+  const name = normalize(skin.name).trim();
+  const champion = normalize(championName).trim();
+  if (name === 'classico' || name === 'classica' || name === 'classic' || name === 'default') return true;
+  if (!champion) return false;
+  return [champion, ...['classico','classica','classic','default'].flatMap(label => [champion+' '+label,label+' '+champion,champion+' ('+label+')'])].includes(name);
+}
+
 function save() {
   localStorage.setItem('closet-owned', JSON.stringify([...owned]));
   localStorage.setItem('closet-favorites', JSON.stringify([...favorites]));
@@ -197,12 +206,13 @@ async function load() {
     const names = new Map(champions.map(c => [c.id,c.name]));
 
     for (const skin of Object.values(skins)) {
-      if (!skin.id || skin.isBase || skin.id % 1000 === 0 || skin.skinClassification === "kRecolor") continue;
+      const championName = names.get(Math.floor(Number(skin.id) / 1000)) || '';
+      if (isClassicSkin(skin, championName) || skin.skinClassification === "kRecolor") continue;
 
       const base = {
         id: String(skin.id),
         name: skin.name,
-        champion: names.get(Math.floor(skin.id / 1000)) || '',
+        champion: championName,
         rarity: skin.rarity || '',
         image: asset(skin.splashPath || skin.uncenteredSplashPath),
         loading: asset(skin.loadScreenPath),
@@ -214,6 +224,7 @@ async function load() {
       catalog.push(base);
 
       for (const chroma of skin.chromas || []) {
+        if (!Number.isSafeInteger(Number(chroma.id)) || Number(chroma.id) <= 0 || Number(chroma.id) % 1000 === 0 || chroma.isBase === true) continue;
         catalog.push({
           ...base,
           id: String(chroma.id),
@@ -226,24 +237,6 @@ async function load() {
       }
     }
 
-    const rarities = {
-      kNoRarity: 'Comum',
-      kEpic: 'Épica',
-      kLegendary: 'Lendária',
-      kMythic: 'Mítica',
-      kUltimate: 'Ultimate',
-      kTranscendent: 'Transcendente',
-      kExalted: 'Exaltada'
-    };
-
-    for (const name of [...new Set(catalog.map(x => x.champion))].sort()) {
-      if (name) $('champion').add(new Option(name,name));
-    }
-
-    for (const r of [...new Set(catalog.map(x => x.rarity))]) {
-      if (r) $('rarity').add(new Option(rarities[r] || r,r));
-    }
-
     catalog = [...new Map(catalog.sort((a,b) => Number(a.type === 'chroma') - Number(b.type === 'chroma')).map(x => [x.id,x])).values()];
     catalogById = new Map(catalog.map(x=>[x.id,x]));
     chromasByParent = new Map();
@@ -252,12 +245,35 @@ async function load() {
       chromasByParent.get(x.parent).push(x);
     }
     ready = true;
-    tab = owned.size ? 'skin' : 'all';
+    tab = 'skin';
+    refreshFilters();
     render();
   } catch (error) {
     $('status').textContent = 'Não foi possível carregar o catálogo. Recarregue a página.';
     console.error(error);
   }
+}
+
+function refreshFilters() {
+  const rarities = {
+      kNoRarity: 'Comum',
+      kEpic: 'Épica',
+      kLegendary: 'Lendária',
+      kMythic: 'Mítica',
+      kUltimate: 'Ultimate',
+      kTranscendent: 'Transcendente',
+      kExalted: 'Exaltada'
+    };
+  const current = catalog.filter(x=>owned.has(x.id));
+  const champion = $('champion');
+  const rarity = $('rarity');
+  const previousChampion = champion.value, previousRarity = rarity.value;
+  champion.replaceChildren(new Option('Campeão',''));
+  rarity.replaceChildren(new Option('Raridade',''));
+  for(const name of [...new Set(current.map(x=>x.champion).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))) champion.add(new Option(name,name));
+  for(const value of [...new Set(current.map(x=>x.rarity).filter(Boolean))]) rarity.add(new Option(rarities[value]||value,value));
+  if([...champion.options].some(o=>o.value===previousChampion))champion.value=previousChampion;
+  if([...rarity.options].some(o=>o.value===previousRarity))rarity.value=previousRarity;
 }
 
 function externalLink(label,url) {
@@ -283,13 +299,12 @@ function modelParams(item, gameCamera = false) {
 }
 
 function showDetail(item) {
+  if (!owned.has(item.id)) return;
   const detail = $('detail');
   const actions = element('div','','actions');
-  const own = element('button',owned.has(item.id)?'✓ Tenho':'+ Tenho');
   const fav = element('button',favorites.has(item.id)?'♥ Favorita':'♡ Favoritar');
-  own.onclick = () => {toggle(owned,item.id);save();render();own.textContent=owned.has(item.id)?'✓ Tenho':'+ Tenho';};
   fav.onclick = () => {toggle(favorites,item.id);save();render();fav.textContent=favorites.has(item.id)?'♥ Favorita':'♡ Favoritar';};
-  actions.append(own,fav,externalLink('Vídeo em jogo ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(item.name+' '+item.champion+' League of Legends SkinSpotlights gameplay')),externalLink('Abrir 3D em outra aba ↗','https://modelviewer.lol/model-viewer?'+modelParams(item)));
+  actions.append(fav,externalLink('Vídeo em jogo ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(item.name+' '+item.champion+' League of Legends SkinSpotlights gameplay')),externalLink('Abrir 3D em outra aba ↗','https://modelviewer.lol/model-viewer?'+modelParams(item)));
   const grid = element('div','','detail-grid');
   const art = element('section');
   art.append(element('h3',item.type==='chroma'?'Croma':'Tela de carregamento'),imageNode(item.type==='chroma'?item.model:item.loading,item.name));
@@ -377,7 +392,7 @@ function chromaGroup(parent,items) {
   const heading=element('button',base?.name||items[0].name,'chroma-heading');
   heading.type='button';
   if(base)heading.prepend(imageNode(base.image,base.name));
-  heading.onclick=()=>showDetail(base||items[0]);
+  heading.onclick=()=>showDetail(base && owned.has(base.id) ? base : items[0]);
   const grid=element('div','','chroma-grid');
   grid.append(...items.map(card));
   section.append(heading,grid);
@@ -391,7 +406,7 @@ function render() {
   const items = catalog.filter(item => {
     if(item.type!==type) return false;
     if(tab==='favorite' && !favorites.has(item.id)) return false;
-    if((tab==='skin'||tab==='chroma') && !owned.has(item.id)) return false;
+    if(!owned.has(item.id)) return false;
     if($('champion').value && item.champion!==$('champion').value) return false;
     if($('rarity').value && item.rarity!==$('rarity').value) return false;
     const base = catalogById.get(item.parent);
@@ -423,7 +438,7 @@ function render() {
   $('status').title=missing?missing+' IDs sem correspondência no catálogo':'';
   $('more').hidden=items.length<=shown;
   $('more').textContent='Mostrar mais ('+(items.length-shown)+')';
-  $('type-filter').hidden=tab!=='favorite'&&tab!=='all';
+  $('type-filter').hidden=tab!=='favorite';
   $('clear-filters').hidden=!($('search').value||$('champion').value||$('rarity').value||$('sort').value!=='name');
   document.querySelectorAll('[data-tab]').forEach(btn=>{
     btn.classList.toggle('active',btn.dataset.tab===tab);
@@ -497,6 +512,7 @@ $('import').onclick = () => {
     if (!matches.length) { status.textContent = 'Nenhum item reconhecido. Confira se o JSON contém o inventário de skins.'; return; }
     for (const id of matches) owned.add(id);
     save();
+    refreshFilters();
     tab = 'skin'; kind = 'skin'; limit = PAGE_SIZE;
     $('search').value = ''; $('champion').value = ''; $('rarity').value = '';
     render();
