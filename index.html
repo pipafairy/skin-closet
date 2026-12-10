@@ -102,7 +102,7 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
     <div class="searchbox"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" aria-label="Buscar skins e campeões" placeholder="Buscar skin ou campeão..." autocomplete="off"></div>
     <select id="champion" aria-label="Campeão"><option value="">Campeão</option></select>
     <select id="rarity" aria-label="Raridade"><option value="">Raridade</option></select>
-    <select id="sort" aria-label="Ordenação"><option value="name">Nome A–Z</option><option value="champion">Campeão A–Z</option></select>
+    <select id="sort" aria-label="Ordenação"><option value="name">Nome A–Z</option><option value="champion">Campeão A–Z</option><option value="release">Lançadas por último</option><option value="oldest">Lançadas primeiro</option></select>
     <button id="clear-filters" hidden>Limpar</button>
   </div>
   <div class="summary">
@@ -120,7 +120,7 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
 
 <footer class="shell">
 Projeto pessoal não oficial. League of Legends e suas imagens pertencem à Riot Games.
-Dados fornecidos pelo CommunityDragon.
+Dados fornecidos pelo CommunityDragon. Datas de lançamento: Meraki Analytics e League of Legends Wiki.
 </footer>
 
 <script>
@@ -160,6 +160,10 @@ let catalogById = new Map();
 let chromasByParent = new Map();
 let limit = PAGE_SIZE;
 let ready = false;
+let datesState = 'idle';
+let datesPromise;
+const releaseDates = new Map();
+const releaseCacheKey = 'closet-release-dates-v1';
 
 const normalize = s => String(s || '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -276,6 +280,52 @@ function refreshFilters() {
   if([...rarity.options].some(o=>o.value===previousRarity))rarity.value=previousRarity;
 }
 
+function validDate(value) {
+  return typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+'T00:00:00Z'));
+}
+function releaseFor(item) {
+  return releaseDates.get(item.type==='chroma'?item.parent:item.id)||'';
+}
+function compareItems(a,b,key=$('sort').value) {
+  if(key==='release'||key==='oldest'){
+    const x=releaseFor(a),y=releaseFor(b);
+    if(!x&&y)return 1;
+    if(x&&!y)return -1;
+    if(x&&y&&x!==y)return key==='release'?y.localeCompare(x):x.localeCompare(y);
+  } else {
+    const order=(a[key]||'').localeCompare(b[key]||'','pt-BR');
+    if(order)return order;
+  }
+  return a.name.localeCompare(b.name,'pt-BR');
+}
+async function ensureReleaseDates() {
+  if(datesPromise)return datesPromise;
+  datesState='loading';
+  datesPromise=(async()=>{
+    try {
+      let cached=null;
+      try{cached=JSON.parse(localStorage.getItem(releaseCacheKey)||'null');}catch{}
+      if(cached&&Date.now()-cached.time<7*86400000&&Array.isArray(cached.entries)){
+        for(const [id,date] of cached.entries)if(validDate(date))releaseDates.set(String(id),date);
+      }else{
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),18000);
+        try{
+          const response=await fetch('https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions.json',{signal:controller.signal});
+          if(!response.ok)throw Error('Datas indisponíveis');
+          const data=await response.json();
+          for(const c of Object.values(data))for(const skin of c.skins||[])if(validDate(skin.release))releaseDates.set(String(skin.id),skin.release);
+        }finally{clearTimeout(timer);}
+        if(!releaseDates.size)throw Error('Nenhuma data válida');
+        try{localStorage.setItem(releaseCacheKey,JSON.stringify({time:Date.now(),entries:[...releaseDates]}));}catch{}
+      }
+      datesState=releaseDates.size?'ready':'error';
+    }catch(e){datesState='error';datesPromise=null;console.warn('Datas de lançamento indisponíveis',e);}
+    if(ready)render();
+  })();
+  return datesPromise;
+}
+
 function externalLink(label,url) {
   const a = element('a',label,'external');
   a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -361,7 +411,7 @@ function chromaLabel(item) {
 
 function card(item) {
   const box = element('button','','card');
-  box.type='button'; box.title=item.name;
+  box.type='button'; box.title=item.name+(releaseFor(item)?' · Lançamento da skin: '+releaseFor(item):'');
   const media = element('span','','media');
   media.append(imageNode(item.type==='chroma'?item.model:item.image,item.name));
   if(item.type==='skin'){
@@ -381,8 +431,7 @@ function groupedChromas(items) {
   }
   return [...groups].sort(([a],[b])=>{
     const x=catalogById.get(a),y=catalogById.get(b);
-    const key=$('sort').value;
-    return (x?.[key]||'').localeCompare(y?.[key]||'','pt-BR') || (x?.name||'').localeCompare(y?.name||'','pt-BR');
+    return compareItems(x||{name:''},y||{name:''});
   });
 }
 
@@ -412,7 +461,7 @@ function render() {
     const base = catalogById.get(item.parent);
     return normalize(item.name+' '+item.champion+' '+(base?.name||'')).includes(q);
   });
-  items.sort((a,b)=>a[$('sort').value].localeCompare(b[$('sort').value],'pt-BR')||a.name.localeCompare(b.name,'pt-BR'));
+  items.sort((a,b)=>compareItems(a,b));
   const gallery=$('gallery');
   gallery.classList.toggle('chroma-gallery',type==='chroma');
   let shown=0;
@@ -436,6 +485,12 @@ function render() {
   const missing=[...owned].filter(id=>!catalogById.has(id)).length;
   $('status').textContent=items.length+' '+(type==='skin'?'skins':'cromas')+' · Coleção: '+skinCount+' skins / '+chromaCount+' cromas';
   $('status').title=missing?missing+' IDs sem correspondência no catálogo':'';
+  if(['release','oldest'].includes($('sort').value)){
+    if(datesState==='loading')$('status').textContent+=' · Buscando datas…';
+    else if(datesState==='error')$('status').textContent+=' · Datas indisponíveis; alterne a ordenação para tentar novamente.';
+    else{const unknown=items.filter(x=>!releaseFor(x)).length;if(unknown)$('status').textContent+=' · '+unknown+' sem data, no final';}
+    if(type==='chroma')$('status').textContent+=' · Data da skin original';
+  }
   $('more').hidden=items.length<=shown;
   $('more').textContent='Mostrar mais ('+(items.length-shown)+')';
   $('type-filter').hidden=tab!=='favorite';
@@ -462,7 +517,7 @@ document.querySelectorAll('[data-kind]').forEach(btn=>{
   btn.onclick=()=>{kind=btn.dataset.kind;limit=PAGE_SIZE;render();};
 });
 for(const id of ['search','champion','rarity','sort']){
-  $(id).oninput=()=>{limit=PAGE_SIZE;render();};
+  $(id).oninput=()=>{limit=PAGE_SIZE;if(id==='sort'&&['release','oldest'].includes($(id).value))ensureReleaseDates();render();};
 }
 $('clear-filters').onclick=()=>{
   $('search').value='';$('champion').value='';$('rarity').value='';$('sort').value='name';
