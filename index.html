@@ -8,88 +8,118 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e9a5c9' d='M16 28 4.9 17C-3 9.1 8.6-.9 16 8.3 23.4-.9 35 9.1 27.1 17Z'/%3E%3C/svg%3E">
 
 <style>
-:root{color-scheme:dark;--bg:#111014;--panel:#1a181e;--line:#302c35;--ink:#eeeaf1;--muted:#a49daa;--accent:#e9b4d1}
+:root{color-scheme:dark;--bg:#121115;--panel:#19181e;--line:#302c36;--ink:#eeeaf1;--muted:#aaa4b0;--accent:#e5afce;--active:#342735;--radius:9px}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px clamp(14px,3vw,44px);max-width:1800px;margin-inline:auto}
-header{display:flex;align-items:center;gap:9px;margin:0 0 20px}
-header h1{font-size:19px;letter-spacing:-.5px;font-weight:650;margin:0}
-header svg{width:20px;height:20px;fill:var(--accent)}
-p{color:var(--muted)}
-nav,.filters{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
-button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:36px}
-button{cursor:pointer;transition:background .15s,border-color .15s}
-button:hover{background:#28242e;border-color:#514454}
-button.active{background:#372737;color:#f8d6e8;border-color:#61445a}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-nav #import{margin-left:auto}
-input{flex:1;min-width:min(200px,100%)}
-#status{font-size:12px;margin:17px 0 11px}
-#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;align-items:start}
-.card{display:block;width:100%;text-align:left;padding:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0;transition:transform .15s,border-color .15s}
-.card:hover{transform:translateY(-2px);border-color:#986c87;background:var(--panel)}
-.card img{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;background:#17151b}
-.card img.chroma{object-fit:contain;padding:4px}
-.card .info{display:block;padding:10px 11px;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-#more{display:block;margin:24px auto}
-#more[hidden]{display:none}
-dialog{background:#1b1920;color:var(--ink);border:1px solid #403844;border-radius:16px;width:min(880px,94vw);max-height:90dvh;overflow:auto;padding:18px}
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.shell{max-width:1680px;margin:0 auto;padding:0 clamp(14px,2.5vw,36px)}
+.topbar{border-bottom:1px solid var(--line);background:var(--bg)}
+.topbar .shell{display:flex;align-items:center;gap:24px;min-height:52px}
+.brand{display:flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0}
+.brand h1{font-size:13px;line-height:1;margin:0;font-weight:650;letter-spacing:-.15px}
+.brand svg{width:15px;height:15px;fill:var(--accent)}
+nav{display:flex;align-items:center;gap:3px;flex:1;min-width:0}
+button,input,select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:32px;padding:6px 10px}
+button{cursor:pointer}
+button:hover{background:#25212a;border-color:#514453}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+nav button{border:0;background:transparent;color:var(--muted);padding:7px 10px;font-weight:550;white-space:nowrap}
+nav button:hover{color:var(--ink);background:#242128}
+nav button.active{color:var(--accent);background:var(--active)}
+#import{margin-left:auto;background:transparent;border:1px solid var(--line);font-size:12px;white-space:nowrap;color:var(--muted)}
+#import:hover{color:var(--ink)}
+.toolbar{display:flex;align-items:center;gap:8px;padding:16px 0 12px;flex-wrap:wrap}
+.searchbox{position:relative;flex:1;min-width:180px;max-width:370px}
+.searchbox svg{position:absolute;width:15px;height:15px;left:10px;top:9px;stroke:var(--muted);fill:none;pointer-events:none}
+.searchbox input{width:100%;padding-left:32px}
+.toolbar select{font-size:12px;max-width:180px}
+#clear-filters{border:0;background:transparent;color:var(--muted);font-size:12px;padding:6px}
+#clear-filters[hidden],#more[hidden],#type-filter[hidden]{display:none}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 13px;color:var(--muted);font-size:11px}
+#status{margin:0;min-height:16px}
+#type-filter{display:flex;gap:3px;border:1px solid var(--line);border-radius:8px;padding:2px}
+#type-filter button{font-size:11px;background:transparent;border:0;min-height:25px;padding:4px 9px;color:var(--muted)}
+#type-filter button.active{background:var(--active);color:var(--accent)}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:14px;align-items:start}
+.card{display:block;width:100%;min-width:0;text-align:left;padding:0;overflow:hidden;background:transparent;border:0;border-radius:var(--radius);min-height:0}
+.card:hover{background:transparent}
+.card .media{display:block;position:relative;overflow:hidden;border-radius:var(--radius);background:#1c1a21;border:1px solid #302c34;aspect-ratio:16/9;transition:border-color .16s,filter .16s}
+.card img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .18s}
+.card:hover .media{border-color:#8c627d;filter:brightness(1.07)}
+.card:hover img{transform:scale(1.025)}
+.card .info{display:block;padding:7px 2px 3px;font-size:12px;font-weight:550;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .chroma-count{position:absolute;bottom:6px;right:6px;border-radius:12px;background:#121015dd;color:#f0dce8;padding:2px 7px;font-size:10px;line-height:17px}
+#gallery.chroma-gallery{display:block}
+.chroma-group{margin:0 0 23px}
+.chroma-heading{display:flex;align-items:center;gap:9px;margin:0 0 9px;padding:0;border:0;background:transparent;text-align:left;color:var(--ink);font-size:12px;font-weight:600}
+.chroma-heading:hover{background:transparent;color:var(--accent)}
+.chroma-heading img{width:52px;height:30px;object-fit:cover;border-radius:5px}
+.chroma-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,125px),1fr));gap:10px}
+.chroma-grid .media{aspect-ratio:5/4;background:radial-gradient(ellipse at 50% 64%,#302a36,#1a181f 72%)}
+.chroma-grid .card img{object-fit:contain;padding:6px}
+.chroma-grid .info{font-size:11px;color:var(--muted)}
+.empty{grid-column:1/-1;color:var(--muted);padding:54px 10px;text-align:center}
+#more{display:block;margin:24px auto;font-size:12px}
+dialog{background:#1a181f;color:var(--ink);border:1px solid #423744;border-radius:13px;width:min(820px,94vw);max-height:90dvh;overflow:auto;padding:20px}
 dialog::backdrop{background:#08060bd9;backdrop-filter:blur(4px)}
-.dialog-top{display:flex;justify-content:flex-end}
-.dialog-top button{border-radius:50%;width:34px;height:34px;min-height:0;padding:0;font-size:21px}
-h2{font-size:21px;line-height:1.25;margin:0 0 4px}
-h3{font-size:13px;margin:12px 0 8px;font-weight:600}
-#detail>p{margin:4px 0 12px}
-.actions,.preview-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
-.external{color:#e9c0d8;font-size:13px;text-decoration:none;border:1px solid var(--line);padding:8px 11px;border-radius:8px}
-.external:hover{background:#302634}
-.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start;margin-top:12px}
+.dialog-top{display:flex;justify-content:flex-end;position:sticky;top:0;z-index:1;height:28px}
+.dialog-top button{border-radius:50%;width:28px;height:28px;min-height:0;padding:0;font-size:18px}
+h2{font-size:18px;line-height:1.25;margin:0 34px 4px 0}
+h3{font-size:12px;margin:12px 0 8px;font-weight:600}
+#detail>p{margin:4px 0 12px;color:var(--muted)}
+.actions,.preview-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.actions button,.external{font-size:12px}
+.external{color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:7px 9px;border-radius:7px}
+.external:hover{background:var(--active)}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start;margin-top:10px}
 .detail-grid section{min-width:0}
-.detail-grid img{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:8px;background:#151319}
-.model-panel{min-width:0}
-.model-panel iframe{display:block;border:0;width:100%;height:clamp(300px,52vh,480px);border-radius:8px;background:#17151b}
-.model-placeholder{display:grid;place-content:center;gap:8px;text-align:center;min-height:220px;background:#151319;border:1px solid var(--line);border-radius:8px;padding:16px;color:var(--muted)}
-.variant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.detail-grid img{display:block;width:100%;max-height:390px;object-fit:contain;border-radius:8px;background:#151319}
+.model-panel iframe{display:block;border:0;width:100%;height:clamp(300px,52vh,460px);border-radius:8px;background:#17151b}
+.model-placeholder{display:grid;place-content:center;gap:8px;text-align:center;min-height:200px;background:#151319;border:1px solid var(--line);border-radius:8px;padding:16px;color:var(--muted)}
+.variant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .variant-grid button{font-size:11px;padding:6px;overflow-wrap:anywhere}
-.variant-grid img{display:block;width:100%;height:84px;object-fit:contain;margin-bottom:5px}
-footer{font-size:11px;color:#87818e;margin-top:36px}
-@media(max-width:600px){body{padding:14px}#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card .info{font-size:12px;padding:8px}.detail-grid{grid-template-columns:1fr}nav #import{margin-left:0}dialog{padding:12px}}
+.variant-grid button.active{border-color:var(--accent);background:var(--active)}
+.variant-grid img{display:block;width:100%;height:80px;object-fit:contain;margin-bottom:5px}
+footer{font-size:10px;color:#87818e;padding:30px 0 20px}
+@media(max-width:720px){.topbar .shell{gap:8px;flex-wrap:wrap;padding-top:10px;padding-bottom:8px}.brand{flex:1}.topbar nav{order:3;flex-basis:100%;overflow-x:auto}.toolbar{padding-top:12px}.searchbox{max-width:none;flex-basis:100%}.toolbar select{flex:1;max-width:none;min-width:0}.summary{flex-wrap:wrap}#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card .info{font-size:11px}.detail-grid{grid-template-columns:1fr}.chroma-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}dialog{padding:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 
 <body>
 
-<header><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 28 4.9 17C-3 9.1 8.6-.9 16 8.3 23.4-.9 35 9.1 27.1 17Z"/></svg><h1>Skin Closet</h1></header>
-
-<nav id="tabs">
-  <button data-tab="owned">Minha coleção</button>
-  <button data-tab="skin">Skins</button>
-  <button data-tab="chroma">Cromas</button>
-  <button data-tab="favorite">♡ Favoritas</button>
-  <button data-tab="all">Catálogo</button>
-  <button id="import">Importar coleção</button>
-</nav>
-
-<div class="filters">
-  <input id="search" placeholder="Pesquisar skins, cromas ou campeões...">
-  <select id="champion"><option value="">Todos os campeões</option></select>
-  <select id="rarity"><option value="">Todas as raridades</option></select>
-  <select id="sort">
-    <option value="name">Nome A-Z</option>
-    <option value="champion">Campeão</option>
-  </select>
-</div>
-
-<p id="status">Carregando catálogo...</p>
-<div id="gallery"></div>
-<button id="more" hidden>Mostrar mais</button>
+<header class="topbar"><div class="shell">
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 28 4.9 17C-3 9.1 8.6-.9 16 8.3 23.4-.9 35 9.1 27.1 17Z"/></svg><h1>Skin Closet</h1></div>
+  <nav id="tabs" aria-label="Galeria">
+    <button data-tab="skin">Skins</button>
+    <button data-tab="chroma">Cromas</button>
+    <button data-tab="favorite">♡ Favoritas</button>
+    <button data-tab="all">Catálogo</button>
+  </nav>
+  <button id="import" title="Importar coleção">＋ Importar</button>
+</div></header>
+<main class="shell">
+  <div class="toolbar">
+    <div class="searchbox"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" aria-label="Buscar skins e campeões" placeholder="Buscar skin ou campeão..." autocomplete="off"></div>
+    <select id="champion" aria-label="Campeão"><option value="">Campeão</option></select>
+    <select id="rarity" aria-label="Raridade"><option value="">Raridade</option></select>
+    <select id="sort" aria-label="Ordenação"><option value="name">Nome A–Z</option><option value="champion">Campeão A–Z</option></select>
+    <button id="clear-filters" hidden>Limpar</button>
+  </div>
+  <div class="summary">
+    <p id="status" role="status" aria-live="polite">Carregando catálogo…</p>
+    <div id="type-filter" aria-label="Tipo de item" hidden><button data-kind="skin">Skins</button><button data-kind="chroma">Cromas</button></div>
+  </div>
+  <div id="gallery"></div>
+  <button id="more" hidden>Mostrar mais</button>
+</main>
 
 <dialog id="modal">
   <div class="dialog-top"><button aria-label="Fechar" onclick="this.closest('dialog').close()">×</button></div>
   <div id="detail"></div>
 </dialog>
 
-<footer>
+<footer class="shell">
 Projeto pessoal não oficial. League of Legends e suas imagens pertencem à Riot Games.
 Dados fornecidos pelo CommunityDragon.
 </footer>
@@ -124,8 +154,12 @@ if (localStorage.getItem('closet-seed-version') !== '2026-12-10') {
 const favorites = read('closet-favorites');
 
 let catalog = [];
-let tab = 'owned';
-let limit = 80;
+let tab = 'skin';
+let kind = 'skin';
+const PAGE_SIZE = 72;
+let catalogById = new Map();
+let chromasByParent = new Map();
+let limit = PAGE_SIZE;
 let ready = false;
 
 const normalize = s => String(s || '').normalize('NFD')
@@ -211,8 +245,14 @@ async function load() {
     }
 
     catalog = [...new Map(catalog.sort((a,b) => Number(a.type === 'chroma') - Number(b.type === 'chroma')).map(x => [x.id,x])).values()];
+    catalogById = new Map(catalog.map(x=>[x.id,x]));
+    chromasByParent = new Map();
+    for (const x of catalog) if (x.type==='chroma') {
+      if (!chromasByParent.has(x.parent)) chromasByParent.set(x.parent,[]);
+      chromasByParent.get(x.parent).push(x);
+    }
     ready = true;
-    tab = owned.size ? 'owned' : 'all';
+    tab = owned.size ? 'skin' : 'all';
     render();
   } catch (error) {
     $('status').textContent = 'Não foi possível carregar o catálogo. Recarregue a página.';
@@ -279,7 +319,7 @@ function showDetail(item) {
   grid.append(art,model);
   detail.replaceChildren(element('h2',item.name),element('p',item.champion+(item.type==='chroma'?' · Croma':'')),actions,grid);
   const parent = item.parent || item.id;
-  const variants = catalog.filter(x => x.parent === parent && owned.has(x.id));
+  const variants = (chromasByParent.get(parent)||[]).filter(x=>owned.has(x.id));
   if (variants.length) {
     const strip = element('div','','variant-grid');
     for (const v of variants) {
@@ -296,63 +336,124 @@ function showDetail(item) {
 
 $('modal').addEventListener('close',()=> $('detail').replaceChildren());
 
+function chromaLabel(item) {
+  const parent = catalogById.get(item.parent);
+  if (!parent) return item.name;
+  const name = item.name.trim();
+  const tail = name.startsWith(parent.name) ? name.slice(parent.name.length).replace(/^[\s\-–—:]+/,'').replace(/^\((.*)\)$/,'$1') : name;
+  return tail || name;
+}
+
 function card(item) {
   const box = element('button','','card');
-  box.type='button';
-  box.append(imageNode(item.type==='chroma'?item.model:item.image,item.name,item.type==='chroma'?'chroma':'splash'),element('span',item.name,'info'));
+  box.type='button'; box.title=item.name;
+  const media = element('span','','media');
+  media.append(imageNode(item.type==='chroma'?item.model:item.image,item.name));
+  if(item.type==='skin'){
+    const n=(chromasByParent.get(item.id)||[]).filter(x=>owned.has(x.id)).length;
+    if(n) media.append(element('span',n+' '+(n===1?'croma':'cromas'),'chroma-count'));
+  }
+  box.append(media,element('span',item.type==='chroma'?chromaLabel(item):item.name,'info'));
   box.onclick=()=>showDetail(item);
   return box;
 }
 
-function render() {
-  if (!ready) return;
-
-  const q = normalize($('search').value);
-
-  const items = catalog.filter(item => {
-    if (tab === 'owned' && !owned.has(item.id)) return false;
-    if (tab === 'favorite' && !favorites.has(item.id)) return false;
-    if (['skin','chroma'].includes(tab) &&
-        (item.type !== tab || !owned.has(item.id))) return false;
-    if ($('champion').value && item.champion !== $('champion').value) return false;
-    if ($('rarity').value && item.rarity !== $('rarity').value) return false;
-    return normalize(item.name + ' ' + item.champion).includes(q);
+function groupedChromas(items) {
+  const groups = new Map();
+  for (const item of items) {
+    if(!groups.has(item.parent)) groups.set(item.parent,[]);
+    groups.get(item.parent).push(item);
+  }
+  return [...groups].sort(([a],[b])=>{
+    const x=catalogById.get(a),y=catalogById.get(b);
+    const key=$('sort').value;
+    return (x?.[key]||'').localeCompare(y?.[key]||'','pt-BR') || (x?.name||'').localeCompare(y?.name||'','pt-BR');
   });
-
-  items.sort((a,b) =>
-    a[$('sort').value].localeCompare(b[$('sort').value],'pt-BR'));
-
-  $('gallery').replaceChildren(...items.slice(0,limit).map(card));
-  $('status').textContent =
-    `${catalog.filter(x=>owned.has(x.id)&&x.type==="skin").length} skins · ${catalog.filter(x=>owned.has(x.id)&&x.type==="chroma").length} cromas na coleção · ${items.length} resultados`;
-  const missing = [...owned].filter(id => !catalog.some(x => x.id === id)).length;
-  if (missing) $('status').textContent += ` · ${missing} IDs sem correspondência`;
-
-  $('more').hidden = items.length <= limit;
-
-  document.querySelectorAll('[data-tab]').forEach(btn =>
-    btn.classList.toggle('active',btn.dataset.tab === tab));
 }
 
-document.querySelectorAll('[data-tab]').forEach(btn => {
-  btn.onclick = () => {
-    tab = btn.dataset.tab;
-    limit = 80;
+function chromaGroup(parent,items) {
+  const section=element('section','','chroma-group');
+  const base=catalogById.get(parent);
+  const heading=element('button',base?.name||items[0].name,'chroma-heading');
+  heading.type='button';
+  if(base)heading.prepend(imageNode(base.image,base.name));
+  heading.onclick=()=>showDetail(base||items[0]);
+  const grid=element('div','','chroma-grid');
+  grid.append(...items.map(card));
+  section.append(heading,grid);
+  return section;
+}
+
+function render() {
+  if (!ready) return;
+  const q = normalize($('search').value);
+  const type = (tab==='skin'||tab==='chroma') ? tab : kind;
+  const items = catalog.filter(item => {
+    if(item.type!==type) return false;
+    if(tab==='favorite' && !favorites.has(item.id)) return false;
+    if((tab==='skin'||tab==='chroma') && !owned.has(item.id)) return false;
+    if($('champion').value && item.champion!==$('champion').value) return false;
+    if($('rarity').value && item.rarity!==$('rarity').value) return false;
+    const base = catalogById.get(item.parent);
+    return normalize(item.name+' '+item.champion+' '+(base?.name||'')).includes(q);
+  });
+  items.sort((a,b)=>a[$('sort').value].localeCompare(b[$('sort').value],'pt-BR')||a.name.localeCompare(b.name,'pt-BR'));
+  const gallery=$('gallery');
+  gallery.classList.toggle('chroma-gallery',type==='chroma');
+  let shown=0;
+  if(!items.length){
+    gallery.replaceChildren(element('p','Nenhum item encontrado.','empty'));
+  }else if(type==='chroma'){
+    const nodes=[];
+    for(const [parent,children] of groupedChromas(items)){
+      if(shown>=limit)break;
+      nodes.push(chromaGroup(parent,children));
+      shown+=children.length;
+    }
+    gallery.replaceChildren(...nodes);
+  }else{
+    const visible=items.slice(0,limit);
+    shown=visible.length;
+    gallery.replaceChildren(...visible.map(card));
+  }
+  const skinCount=catalog.filter(x=>owned.has(x.id)&&x.type==='skin').length;
+  const chromaCount=catalog.filter(x=>owned.has(x.id)&&x.type==='chroma').length;
+  const missing=[...owned].filter(id=>!catalogById.has(id)).length;
+  $('status').textContent=items.length+' '+(type==='skin'?'skins':'cromas')+' · Coleção: '+skinCount+' skins / '+chromaCount+' cromas';
+  $('status').title=missing?missing+' IDs sem correspondência no catálogo':'';
+  $('more').hidden=items.length<=shown;
+  $('more').textContent='Mostrar mais ('+(items.length-shown)+')';
+  $('type-filter').hidden=tab!=='favorite'&&tab!=='all';
+  $('clear-filters').hidden=!($('search').value||$('champion').value||$('rarity').value||$('sort').value!=='name');
+  document.querySelectorAll('[data-tab]').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.tab===tab);
+    btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab));
+  });
+  document.querySelectorAll('[data-kind]').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.kind===kind);
+    btn.setAttribute('aria-pressed',String(btn.dataset.kind===kind));
+  });
+}
+
+document.querySelectorAll('[data-tab]').forEach(btn=>{
+  btn.onclick=()=>{
+    tab=btn.dataset.tab;
+    if(tab==='skin'||tab==='chroma')kind=tab;
+    limit=PAGE_SIZE;
     render();
   };
 });
-
-for (const id of ['search','champion','rarity','sort']) {
-  $(id).oninput = () => {
-    limit = 80;
-    render();
-  };
+document.querySelectorAll('[data-kind]').forEach(btn=>{
+  btn.onclick=()=>{kind=btn.dataset.kind;limit=PAGE_SIZE;render();};
+});
+for(const id of ['search','champion','rarity','sort']){
+  $(id).oninput=()=>{limit=PAGE_SIZE;render();};
 }
-
-$('more').onclick = () => {
-  limit += 80;
-  render();
+$('clear-filters').onclick=()=>{
+  $('search').value='';$('champion').value='';$('rarity').value='';$('sort').value='name';
+  limit=PAGE_SIZE;render();
 };
+$('more').onclick=()=>{limit+=PAGE_SIZE;render();};
 
 function inventoryIds(raw) {
   const data = JSON.parse(raw);
@@ -396,7 +497,7 @@ $('import').onclick = () => {
     if (!matches.length) { status.textContent = 'Nenhum item reconhecido. Confira se o JSON contém o inventário de skins.'; return; }
     for (const id of matches) owned.add(id);
     save();
-    tab = 'owned'; limit = 80;
+    tab = 'skin'; kind = 'skin'; limit = PAGE_SIZE;
     $('search').value = ''; $('champion').value = ''; $('rarity').value = '';
     render();
     area.value = '';
