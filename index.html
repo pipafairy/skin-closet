@@ -354,25 +354,58 @@ $('compare').onclick = () => {
   $('modal').showModal();
 };
 
+function inventoryIds(raw) {
+  const data = JSON.parse(raw);
+  let rows = Array.isArray(data) ? data : data?.items?.CHAMPION_SKIN || data?.items || data?.data?.items?.CHAMPION_SKIN;
+  if (!Array.isArray(rows) && rows && typeof rows === 'object') rows = Object.values(rows);
+  if (!Array.isArray(rows)) throw Error('Formato de inventário não reconhecido.');
+  const ids = [];
+  for (const row of rows) {
+    if (typeof row === 'number' || typeof row === 'string') {
+      if (/^\d+$/.test(String(row))) ids.push(String(row));
+      continue;
+    }
+    if (!row || typeof row !== 'object') continue;
+    if (row.owned === false || row.ownership?.owned === false || row.rental || row.f2p || row.ownership?.rental) continue;
+    if (row.ownedQuantity != null && Number(row.ownedQuantity) <= 0) continue;
+    if (row.quantity != null && Number(row.quantity) <= 0) continue;
+    if (row.ownedQuantity == null && row.quantity == null && row.owned !== true && row.ownership?.owned !== true) continue;
+    const id = row.itemId ?? row.id;
+    if (/^\d+$/.test(String(id))) ids.push(String(id));
+    for (const chroma of row.chromas || []) {
+      const cid = chroma.itemId ?? chroma.id;
+      if ((chroma.owned === true || chroma.ownership?.owned === true || Number(chroma.ownedQuantity) > 0) && !chroma.rental && /^\d+$/.test(String(cid))) ids.push(String(cid));
+    }
+  }
+  return [...new Set(ids)];
+}
 $('import').onclick = () => {
   if (!ready) return alert('Aguarde o catálogo carregar.');
-  const raw = prompt('Cole a lista JSON de IDs das skins e cromas que você possui. Nenhuma senha ou token é necessário.');
-  if (raw === null) return;
-  let ids;
-  try { ids = JSON.parse(raw); } catch { return alert('Lista JSON inválida.'); }
-  if (!Array.isArray(ids) || !ids.length || !ids.every(x => (typeof x === 'number' || typeof x === 'string') && /^\d+$/.test(String(x)))) return alert('Cole apenas uma lista não vazia de IDs numéricos.');
-  const known = new Set(catalog.map(x => x.id));
-  const matches = [...new Set(ids.map(String))].filter(x => known.has(x));
-  if (!matches.length) return alert('Nenhum ID encontrado no catálogo.');
-  for (const id of matches) owned.add(id);
-  save();
-  tab = 'owned';
-  limit = 80;
-  $('search').value = '';
-  $('champion').value = '';
-  $('rarity').value = '';
-  render();
-  alert(matches.length + ' itens reconhecidos. ' + (new Set(ids.map(String)).size - matches.length) + ' IDs não encontrados (incluindo possíveis skins base).');
+  const detail = $('detail');
+  const area = document.createElement('textarea');
+  area.placeholder = 'Cole aqui o JSON do inventário ou a lista de IDs.';
+  area.style.cssText = 'width:100%;min-height:180px;padding:12px;background:#101014;color:white;border:1px solid #555;border-radius:8px';
+  const status = element('p','');
+  const submit = element('button','Importar itens');
+  submit.onclick = () => {
+    let ids;
+    try { ids = inventoryIds(area.value); }
+    catch (e) { status.textContent = 'JSON inválido ou formato não reconhecido.'; return; }
+    const known = new Set(catalog.map(x => x.id));
+    const matches = ids.filter(x => known.has(x));
+    if (!matches.length) { status.textContent = 'Nenhum item reconhecido. Confira se o JSON contém o inventário de skins.'; return; }
+    for (const id of matches) owned.add(id);
+    save();
+    tab = 'owned'; limit = 80;
+    $('search').value = ''; $('champion').value = ''; $('rarity').value = '';
+    render();
+    area.value = '';
+    $('modal').close();
+    alert(matches.length + ' itens reconhecidos; ' + (ids.length - matches.length) + ' IDs não encontrados no catálogo.');
+  };
+  detail.replaceChildren(element('h2','Importar coleção'),element('p','Cole somente os dados do inventário ou uma lista de IDs. Nunca cole senhas, tokens ou o lockfile. Apenas os IDs reconhecidos serão salvos neste navegador.'),area,submit,status);
+  $('modal').showModal();
+  area.focus();
 };
 
 load();
