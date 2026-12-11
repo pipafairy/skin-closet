@@ -140,7 +140,8 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
   <div class="toolbar">
     <div class="searchbox"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" aria-label="Buscar skins e campeões" placeholder="Buscar skin ou campeão..." autocomplete="off"></div>
     <select id="champion" aria-label="Campeão"><option value="">Campeão</option></select>
-    <select id="rarity" aria-label="Raridade"><option value="">Raridade</option></select>
+    <select id="lane" aria-label="Rota" title="Rotas habituais dos campeões"><option value="">Rota</option><option value="top">Top</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="adc">ADC / Bot</option><option value="support">Suporte</option></select>
+    <select id="rarity" aria-label="Raridade da skin"><option value="">Raridade</option></select>
     <select id="sort" aria-label="Ordenação"><option value="name">Nome A–Z</option><option value="champion">Campeão A–Z</option><option value="release">Lançadas por último</option><option value="oldest">Lançadas primeiro</option></select>
     <button id="clear-filters" hidden>Limpar</button>
     <div class="view-tools">
@@ -167,7 +168,7 @@ footer{font-size:10px;color:#87818e;padding:30px 0 20px}
 
 <footer class="shell">
 Projeto pessoal não oficial. League of Legends e suas imagens pertencem à Riot Games.
-Dados fornecidos pelo CommunityDragon. Datas de lançamento: Meraki Analytics e League of Legends Wiki.
+Dados fornecidos pelo CommunityDragon. Datas de lançamento: Meraki Analytics e League of Legends Wiki. Rotas habituais: classificação de referência, não estatísticas ao vivo.
 </footer>
 
 <script>
@@ -222,7 +223,7 @@ function readPrefs(){
   try{const p=JSON.parse(localStorage.getItem(prefsKey)||'{}');return p&&typeof p==='object'?p:{};}catch{return {};}
 }
 function savePrefs(){
-  try{localStorage.setItem(prefsKey,JSON.stringify({tab,kind,viewMode,cardSize,search:$('search').value,champion:$('champion').value,rarity:$('rarity').value,sort:$('sort').value}));}catch{}
+  try{localStorage.setItem(prefsKey,JSON.stringify({tab,kind,viewMode,cardSize,search:$('search').value,champion:$('champion').value,lane:$('lane').value,rarity:$('rarity').value,sort:$('sort').value}));}catch{}
 }
 function restorePrefs(){
   const p=readPrefs();
@@ -232,7 +233,7 @@ function restorePrefs(){
   if(Number.isFinite(p.cardSize))cardSize=Math.max(140,Math.min(340,p.cardSize));
   $('card-size').value=String(cardSize);
   if(typeof p.search==='string')$('search').value=p.search;
-  for(const id of ['champion','rarity','sort'])if([...$(id).options].some(o=>o.value===p[id]))$(id).value=p[id];
+  for(const id of ['champion','lane','rarity','sort'])if([...$(id).options].some(o=>o.value===p[id]))$(id).value=p[id];
   if(['release','oldest'].includes($('sort').value))ensureReleaseDates();
 }
 function syncView(){
@@ -251,6 +252,35 @@ const releaseCacheKey = 'closet-release-dates-v1';
 
 const normalize = s => String(s || '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+// Curated common Summoner's Rift positions (not live pick rates).
+// References: https://wiki.leagueoflegends.com/en-us/List_of_champions_by_draft_position
+// Multiple positions are intentional. Unknown champion IDs are not guessed.
+const laneChampionIds = {
+  top: [2,6,8,10,14,17,19,23,24,27,31,36,39,41,48,54,57,58,62,67,68,74,75,78,80,82,83,84,85,86,92,98,106,114,122,126,127,133,150,157,164,166,223,240,266,420,516,517,777,875,887,893,897],
+  jungle: [2,5,9,11,19,20,23,24,28,30,32,33,35,36,48,56,57,59,60,62,63,64,72,76,77,78,79,80,91,102,104,106,107,113,120,121,131,154,163,200,203,234,245,254,266,421,427,517,876,887,950,233,141],
+  mid: [1,3,4,7,8,13,18,26,30,34,38,39,42,43,45,50,55,61,63,68,69,74,80,84,90,91,99,101,103,105,112,115,126,127,131,134,136,142,157,161,163,166,236,238,245,246,268,518,517,711,777,800,893,901,910,950],
+  adc: [15,18,21,22,29,42,51,67,81,96,110,119,145,147,157,202,221,222,235,236,360,429,498,523,895,901,804],
+  support: [1,3,12,16,22,25,26,32,37,40,43,44,45,50,53,54,57,63,74,78,80,89,98,99,101,111,117,143,147,161,201,223,235,267,350,412,432,497,518,526,555,800,888,902,910]
+};
+const laneLabels={top:'Top',jungle:'Jungle',mid:'Mid',adc:'ADC / Bot',support:'Suporte'};
+const laneSets=Object.fromEntries(Object.entries(laneChampionIds).map(([lane,ids])=>[lane,new Set(ids)]));
+function lanesFor(championId){
+  return Object.keys(laneSets).filter(lane=>laneSets[lane].has(Number(championId)));
+}
+const rarityLabels={
+  kNoRarity:'Padrão / comum',kEpic:'Épica',kLegendary:'Lendária',kMythic:'Mítica',
+  kUltimate:'Ultimate',kExalted:'Exaltada',kTranscendent:'Transcendente',unknown:'Não informada'
+};
+function canonicalRarity(value){
+  if(typeof value!=='string'||!value.trim())return 'unknown';
+  const normalized=value.trim().toLowerCase();
+  const match=Object.keys(rarityLabels).find(k=>k.toLowerCase()===normalized||k.slice(1).toLowerCase()===normalized);
+  if(match)return match;
+  if(['none','normal','standard','common','comum','norarity'].includes(normalized))return 'kNoRarity';
+  return value.trim();
+}
+function rarityLabel(value){return rarityLabels[value]||value;}
 
 function isClassicSkin(skin, championName) {
   const id = Number(skin.id);
@@ -301,7 +331,8 @@ async function load() {
         id: String(skin.id),
         name: skin.name,
         champion: championName,
-        rarity: skin.rarity || '',
+        rarity: canonicalRarity(skin.rarity),
+        lanes: lanesFor(Math.floor(Number(skin.id)/1000)),
         image: asset(skin.splashPath || skin.uncenteredSplashPath),
         loading: asset(skin.loadScreenPath),
         model: asset(skin.chromaPath),
@@ -346,15 +377,6 @@ async function load() {
 }
 
 function refreshFilters() {
-  const rarities = {
-      kNoRarity: 'Comum',
-      kEpic: 'Épica',
-      kLegendary: 'Lendária',
-      kMythic: 'Mítica',
-      kUltimate: 'Ultimate',
-      kTranscendent: 'Transcendente',
-      kExalted: 'Exaltada'
-    };
   const current = catalog.filter(x=>owned.has(x.id));
   const champion = $('champion');
   const rarity = $('rarity');
@@ -362,7 +384,15 @@ function refreshFilters() {
   champion.replaceChildren(new Option('Campeão',''));
   rarity.replaceChildren(new Option('Raridade',''));
   for(const name of [...new Set(current.map(x=>x.champion).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))) champion.add(new Option(name,name));
-  for(const value of [...new Set(current.map(x=>x.rarity).filter(Boolean))]) rarity.add(new Option(rarities[value]||value,value));
+  const availableRarities=[...new Set(current.map(x=>x.rarity).filter(Boolean))];
+  const order=Object.keys(rarityLabels);
+  availableRarities.sort((a,b)=>(order.includes(a)?order.indexOf(a):99)-(order.includes(b)?order.indexOf(b):99)||rarityLabel(a).localeCompare(rarityLabel(b),'pt-BR'));
+  for(const value of availableRarities)rarity.add(new Option(rarityLabel(value),value));
+  const lane=$('lane'),previousLane=lane.value;
+  lane.replaceChildren(new Option('Rota',''));
+  for(const [id,label] of Object.entries(laneLabels))lane.add(new Option(label,id));
+  if(current.some(x=>!x.lanes.length))lane.add(new Option('Não classificada','unknown'));
+  if([...lane.options].some(o=>o.value===previousLane))lane.value=previousLane;
   if([...champion.options].some(o=>o.value===previousChampion))champion.value=previousChampion;
   if([...rarity.options].some(o=>o.value===previousRarity))rarity.value=previousRarity;
 }
@@ -474,7 +504,7 @@ function showDetail(item, autoModel = false, originId = item.id) {
   open.onclick=()=>mount(false);camera.onclick=()=>mount(true);
   model.append(holder);
   grid.append(art,model);
-  detail.replaceChildren(element('h2',item.name),element('p',item.champion+(item.type==='chroma'?' · Croma':'')),actions,grid);
+  detail.replaceChildren(element('h2',item.name),element('p',[item.champion,rarityLabel(item.rarity),item.lanes.map(x=>laneLabels[x]).join(' / '),item.type==='chroma'?'Croma':''].filter(Boolean).join(' · ')),actions,grid);
   const parent = item.parent || item.id;
   const variants = (chromasByParent.get(parent)||[]).filter(x=>owned.has(x.id));
   if (variants.length) {
@@ -643,6 +673,8 @@ function render(append=false) {
     if(!owned.has(item.id)) return false;
     if($('champion').value && item.champion!==$('champion').value) return false;
     if($('rarity').value && item.rarity!==$('rarity').value) return false;
+    const lane=$('lane').value;
+    if(lane && (lane==='unknown'?item.lanes.length!==0:!item.lanes.includes(lane))) return false;
     const base = catalogById.get(item.parent);
     return normalize(item.name+' '+item.champion+' '+(base?.name||'')).includes(q);
   });
@@ -661,7 +693,7 @@ function render(append=false) {
     for(const group of groups){if(shown>=limit)break;visibleGroups.push(group);shown+=group[1].length;}
   }else shown=Math.min(items.length,limit);
   const ids=type==='chroma'?visibleGroups.map(([parent,children])=>parent+':'+children.map(x=>x.id).join(',')):items.slice(0,shown).map(x=>x.id);
-  const renderKey=[type,viewMode,tab,$('search').value,$('champion').value,$('rarity').value,$('sort').value].join('|');
+  const renderKey=[type,viewMode,tab,$('search').value,$('champion').value,$('lane').value,$('rarity').value,$('sort').value].join('|');
   const canAppend=append&&renderKey===lastRenderKey&&lastRenderedIds.length<=ids.length&&lastRenderedIds.every((id,i)=>id===ids[i]);
   if(!items.length){
     gallery.replaceChildren(element('p','Nenhum item encontrado.','empty'));
@@ -688,7 +720,7 @@ function render(append=false) {
   $('more').textContent='Mostrar mais ('+(items.length-shown)+')';
   observeMore();
   $('type-filter').hidden=tab!=='favorite';
-  $('clear-filters').hidden=!($('search').value||$('champion').value||$('rarity').value||$('sort').value!=='name');
+  $('clear-filters').hidden=!($('search').value||$('champion').value||$('lane').value||$('rarity').value||$('sort').value!=='name');
   document.querySelectorAll('[data-tab]').forEach(btn=>{
     btn.classList.toggle('active',btn.dataset.tab===tab);
     btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab));
@@ -710,11 +742,11 @@ document.querySelectorAll('[data-tab]').forEach(btn=>{
 document.querySelectorAll('[data-kind]').forEach(btn=>{
   btn.onclick=()=>{kind=btn.dataset.kind;limit=PAGE_SIZE;render();};
 });
-for(const id of ['search','champion','rarity','sort']){
+for(const id of ['search','champion','lane','rarity','sort']){
   $(id).oninput=()=>{limit=PAGE_SIZE;if(id==='sort'&&['release','oldest'].includes($(id).value))ensureReleaseDates();render();};
 }
 $('clear-filters').onclick=()=>{
-  $('search').value='';$('champion').value='';$('rarity').value='';$('sort').value='name';
+  $('search').value='';$('champion').value='';$('lane').value='';$('rarity').value='';$('sort').value='name';
   limit=PAGE_SIZE;render();
 };
 function loadMore(){
@@ -786,7 +818,7 @@ $('import').onclick = () => {
     save();
     refreshFilters();
     tab = 'skin'; kind = 'skin'; limit = PAGE_SIZE;
-    $('search').value = ''; $('champion').value = ''; $('rarity').value = '';
+    $('search').value = ''; $('champion').value = ''; $('lane').value = ''; $('rarity').value = '';
     render();
     area.value = '';
     $('modal').close();
